@@ -324,7 +324,7 @@
               <path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/>
             </svg>
             <span>إنشاء وبناء APK</span>
-          </button>
+             </button>
         </div>
       </div>
     </main>
@@ -355,4 +355,317 @@
         <!-- مرحلة النجاح وتحميل الملفات -->
         <div id="buildSuccessView" class="hidden space-y-4">
           <div class="text-center space-y-2">
-            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-500 flex items-center jus
+            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">تم تجهيز ملفات البناء!</h3>
+            <p class="text-xs text-slate-600 leading-relaxed bg-amber-50 border border-amber-200/80 rounded-xl p-3 text-right">
+              <strong>ملاحظة تقنية:</strong> هذا النموذج يعمل داخل المتصفح فقط ولا يوقّع ملف APK ثنائياً محلياً. للحصول على ملف <code>app.apk</code> حقيقي للتثبيت، حمّل ملف الأتمتة وارفع مشروعك إلى GitHub Actions.
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <button id="downloadWorkflowBtn" type="button"
+              class="w-full bg-brand-blue hover:bg-brand-blueDark text-white font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>تحميل ملف build-workflow.yml</span>
+            </button>
+
+            <button id="downloadConfigBtn" type="button"
+              class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span>تحميل إعدادات التطبيق (app-config.json)</span>
+            </button>
+
+            <button id="closeBuildModalBtn" type="button"
+              class="w-full text-slate-500 hover:text-slate-700 font-bold text-xs py-2 cursor-pointer">
+              إغلاق
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- إشعار Toast منبثق -->
+    <div id="toast"
+      class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-5 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 z-50 whitespace-nowrap">
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      activeTab: 'htmlFile',
+      htmlFile: null,
+      pdfFile: null,
+      iconDataUrl: null,
+      iconLabel: 'default'
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // دالة إظهار الإشعار Toast
+    let toastTimer;
+    function showToast(msg) {
+      const toast = $('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    // التنقل بين شاشة البداية وشاشة البناء السريع
+    $('goToQuickBuild').addEventListener('click', () => {
+      $('startScreen').classList.replace('screen-active', 'screen-hidden');
+      setTimeout(() => {
+        $('quickBuildScreen').classList.replace('screen-hidden', 'screen-active');
+      }, 40);
+    });
+
+    $('backToStartBtn').addEventListener('click', () => {
+      $('quickBuildScreen').classList.replace('screen-active', 'screen-hidden');
+      setTimeout(() => {
+        $('startScreen').classList.replace('screen-hidden', 'screen-active');
+      }, 40);
+    });
+
+    // إدارة تبويبات مصدر المحتوى
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        state.activeTab = tab;
+
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        $(`panel-${tab}`).classList.remove('hidden');
+      });
+    });
+
+    // تنسيق حجم الملف
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+
+    // رفع ملف HTML
+    $('htmlFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      state.htmlFile = file;
+      $('htmlFileName').textContent = file.name;
+      $('htmlFileSize').textContent = formatBytes(file.size);
+      $('htmlFileInfo').classList.remove('hidden');
+      showToast('تم إرفاق ملف HTML بنجاح');
+    });
+
+    // رفع ملف PDF
+    $('pdfFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      state.pdfFile = file;
+      $('pdfFileName').textContent = file.name;
+      $('pdfFileSize').textContent = formatBytes(file.size);
+      $('pdfFileInfo').classList.remove('hidden');
+      showToast('تم إرفاق ملف PDF بنجاح');
+    });
+
+    // رفع صورة أيقونة
+    $('iconFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.iconDataUrl = ev.target.result;
+        state.iconLabel = file.name;
+        $('iconPreview').innerHTML = `<img src="${ev.target.result}" alt="Icon" class="w-full h-full object-cover" />`;
+        showToast('تم تحديث أيقونة التطبيق');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // توليد أيقونة عشوائية جذابة SVG
+    const randomIcons = [
+      { bg: 'linear-gradient(135deg, #0284C7, #38BDF8)', emoji: '🚀' },
+      { bg: 'linear-gradient(135deg, #6366F1, #A855F7)', emoji: '⚡' },
+      { bg: 'linear-gradient(135deg, #10B981, #34D399)', emoji: '🌿' },
+      { bg: 'linear-gradient(135deg, #F59E0B, #F97316)', emoji: '🔥' },
+      { bg: 'linear-gradient(135deg, #EC4899, #F43F5E)', emoji: '💎' },
+      { bg: 'linear-gradient(135deg, #0F172A, #334155)', emoji: '🛠️' }
+    ];
+
+    $('randomIconBtn').addEventListener('click', () => {
+      const pick = randomIcons[Math.floor(Math.random() * randomIcons.length)];
+      state.iconLabel = `random-${pick.emoji}`;
+      $('iconPreview').innerHTML = `
+        <div class="w-full h-full flex items-center justify-center text-4xl" style="background: ${pick.bg};">
+          ${pick.emoji}
+        </div>`;
+      showToast('تم اقتراح أيقونة عشوائية');
+    });
+
+    // زر AAB PRO
+    $('aabProBtn').addEventListener('click', () => {
+      showToast('ميزة AAB تحتاج نسخة PRO أو خادم بناء سحابي');
+    });
+
+    // جمع بيانات التطبيق الحالية
+    function getAppConfig() {
+      const rawName = $('appName').value.trim() || 'تطبيقي الرائع';
+      let pkg = $('pkgName').value.trim();
+      if (!pkg) {
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        pkg = `com.quickapk.app${rand}`;
+        $('pkgName').value = pkg;
+      }
+
+      let sourceValue = '';
+      if (state.activeTab === 'htmlFile') sourceValue = state.htmlFile ? state.htmlFile.name : 'index.html';
+      if (state.activeTab === 'pdf') sourceValue = state.pdfFile ? state.pdfFile.name : 'document.pdf';
+      if (state.activeTab === 'url') sourceValue = $('urlInput').value.trim() || 'https://example.com';
+      if (state.activeTab === 'pasteHtml') sourceValue = 'inline-html-code';
+
+      return {
+        appName: rawName,
+        packageName: pkg,
+        versionName: '1.0.0',
+        sourceType: state.activeTab,
+        sourceValue,
+        icon: state.iconLabel,
+        generatedAt: new Date().toISOString()
+      };
+    }
+
+    // توليد محتوى build-workflow.yml
+    function generateWorkflowYaml(cfg) {
+      return `name: Build ${cfg.appName} APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Init Capacitor Android Wrapper
+        run: |
+          mkdir -p www
+          echo "<h1>${cfg.appName}</h1>" > www/index.html
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "${cfg.appName}" "${cfg.packageName}" --web-dir=www
+          npx cap add android
+          npx cap copy android
+
+      - name: Setup Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${cfg.packageName.replace(/\./g, '-')}-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+`;
+    }
+
+    // تحميل ملف إلى جهاز المستخدم
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // محاكاة مراحل التجهيز عند الضغط على "إنشاء وبناء APK"
+    let currentConfig = null;
+    $('buildApkBtn').addEventListener('click', () => {
+      currentConfig = getAppConfig();
+      const modal = $('buildModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      $('buildProgressView').classList.remove('hidden');
+      $('buildSuccessView').classList.add('hidden');
+
+      const steps = [
+        { pct: 22, text: 'التحقق من اسم الحزمة...' },
+        { pct: 48, text: 'تجهيز ملفات المحتوى...' },
+        { pct: 74, text: 'إعداد الأيقونة والموارد...' },
+        { pct: 100, text: 'توليد ملف البناء (GitHub Actions)...' }
+      ];
+
+      let i = 0;
+      $('progressBar').style.width = '10%';
+      $('progressStepText').textContent = steps[0].text;
+
+      const timer = setInterval(() => {
+        if (i < steps.length) {
+          $('progressBar').style.width = steps[i].pct + '%';
+          $('progressStepText').textContent = steps[i].text;
+          i++;
+        } else {
+          clearInterval(timer);
+          setTimeout(() => {
+            $('buildProgressView').classList.add('hidden');
+            $('buildSuccessView').classList.remove('hidden');
+          }, 250);
+        }
+      }, 450);
+    });
+
+    $('downloadWorkflowBtn').addEventListener('click', () => {
+      const cfg = currentConfig || getAppConfig();
+      downloadFile('build-workflow.yml', generateWorkflowYaml(cfg), 'text/yaml;charset=utf-8');
+      showToast('تم تحميل build-workflow.yml');
+    });
+
+    $('downloadConfigBtn').addEventListener('click', () => {
+      const cfg = currentConfig || getAppConfig();
+      downloadFile('app-config.json', JSON.stringify(cfg, null, 2), 'application/json;charset=utf-8');
+      showToast('تم تحميل app-config.json');
+    });
+
+    $('closeBuildModalBtn').addEventListener('click', () => {
+      $('buildModal').classList.add('hidden');
+      $('buildModal').classList.remove('flex');
+    });
+  </script>
+</body>
+</html>
