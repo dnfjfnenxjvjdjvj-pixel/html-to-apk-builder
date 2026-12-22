@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بناء سريع — منشئ تطبيقات APK</title>
+  <!-- خط عربي حديث وواضح -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            brand: {
+              bg: '#F4F7FC',
+              blue: '#0284C7',
+              blueDark: '#0369A1',
+              soft: '#E0F2FE',
+              skyCard: '#EFF6FF',
+              pro: '#D97706'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F4F7FC;
+      font-family: 'Cairo', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* انتقال سلس بين الشاشتين */
+    .screen {
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .screen-hidden {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    .screen-active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* تبويب نشط */
+    .tab-btn.active {
+      background-color: #BAE6FD;
+      color: #0369A1;
+      border-color: #7DD3FC;
+    }
+    .tab-btn.active svg {
+      color: #0284C7;
+    }
+
+    /* شريط تمرير ناعم */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex justify-center">
+
+  <!-- إطار التطبيق المتجاوب للجوال وسطح المكتب -->
+  <div class="w-full max-w-md min-h-screen bg-[#F7F9FC] sm:shadow-xl sm:my-6 sm:rounded-[32px] sm:min-h-[820px] sm:border sm:border-slate-200/80 relative overflow-hidden flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- 1. شاشة البداية (Start Screen)              -->
+    <!-- ========================================== -->
+    <main id="startScreen" class="screen screen-active flex-1 p-6 pt-10 flex flex-col">
+      <!-- شريط علوي بسيط مع سهم رجوع شكلي -->
+      <div class="flex items-center justify-start mb-8">
+        <button type="button" onclick="showToast('أنت الآن في الشاشة الرئيسية')"
+          class="w-10 h-10 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700 transition cursor-pointer">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- العنوان الرئيسي والنص الفرعي -->
+      <div class="mb-8">
+        <h1 class="text-3xl font-extrabold text-slate-900 mb-3 tracking-tight">ما الذي تريد إنشاءه؟</h1>
+        <p class="text-[15px] text-slate-500 leading-relaxed font-medium">
+          اختر نقطة بداية. يمكنك تحويل أي مستند إلى تطبيق لاحقاً.
+        </p>
+      </div>
+
+      <!-- بطاقة "بناء سريع" التفاعلية الكبيرة -->
+      <button id="goToQuickBuild" type="button"
+        class="w-full text-right bg-[#EBF3FE] hover:bg-[#E1EEFD] active:scale-[0.985] border border-blue-100 rounded-3xl p-5 flex items-center gap-4 shadow-sm transition-all duration-200 cursor-pointer relative overflow-hidden group">
+        <!-- شريط جانبي أزرق مميز -->
+        <span class="absolute right-0 top-3 bottom-3 w-1.5 bg-blue-500 rounded-l-full"></span>
+
+        <!-- أيقونة الصاعقة الزرقاء -->
+        <div class="w-16 h-16 rounded-2xl bg-[#D8E7FD] flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+          <svg class="w-8 h-8 text-blue-600" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+        </div>
+
+        <!-- النص والوصف -->
+        <div class="flex-1 min-w-0">
+          <h2 class="text-lg font-extrabold text-slate-900 mb-1">بناء سريع</h2>
+          <p class="text-xs sm:text-sm text-slate-600 leading-snug">
+            حوّل ملفات HTML والويب وPDF إلى ملف APK ببضع نقرات
+          </p>
+        </div>
+
+        <!-- سهم التنقل -->
+        <div class="text-slate-500 group-hover:-translate-x-1 transition shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </div>
+      </button>
+
+      <!-- ملاحظة لطيفة أسفل الشاشة -->
+      <div class="mt-auto pt-12 text-center">
+        <span class="inline-flex items-center gap-1.5 text-xs text-slate-400 bg-white/80 border border-slate-200/70 px-3.5 py-1.5 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          واجهة محاكاة وتوليد ملفات بناء APK
+        </span>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 2. شاشة البناء السريع (Quick Build Screen)  -->
+    <!-- ========================================== -->
+    <main id="quickBuildScreen" class="screen screen-hidden flex-1 flex flex-col bg-[#F7F9FC] h-full">
+
+      <!-- الشريط العلوي -->
+      <header class="px-5 pt-6 pb-4 flex items-center gap-3 sticky top-0 bg-[#F7F9FC]/95 backdrop-blur-md z-10">
+        <button id="backToStartBtn" type="button"
+          class="w-10 h-10 rounded-full hover:bg-slate-200/70 flex items-center justify-center text-slate-800 transition cursor-pointer">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+        <h1 class="text-xl font-extrabold text-slate-900">بناء سريع</h1>
+      </header>
+
+      <!-- محتوى النموذج القابل للتمرير -->
+      <div class="px-5 pb-8 space-y-5 flex-1 overflow-y-auto">
+
+        <!-- حقل اسم التطبيق -->
+        <div class="space-y-1.5">
+          <label for="appName" class="block text-sm font-bold text-slate-700">اسم التطبيق</label>
+          <input id="appName" type="text" placeholder="تطبيقي الرائع"
+            class="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition" />
+        </div>
+
+        <!-- حقل اسم الحزمة -->
+        <div class="space-y-1.5">
+          <label for="pkgName" class="block text-sm font-bold text-slate-700">اسم الحزمة</label>
+          <input id="pkgName" type="text" placeholder="com.yourname.yourapp" dir="ltr"
+            class="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-sm font-mono text-right text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition" />
+          <p class="text-[11px] text-slate-500 leading-relaxed pt-0.5">
+            يجب أن يطابق اسم الحزمة لهذا التطبيق في <span class="font-semibold text-slate-700">Google Play Console</span>. اتركه فارغاً ليتم إنشاؤه تلقائياً.
+          </p>
+        </div>
+
+        <!-- قسم مصدر المحتوى -->
+        <div class="space-y-3">
+          <span class="block text-sm font-bold text-slate-700">مصدر المحتوى</span>
+
+          <!-- 4 أزرار اختيار (Tabs) -->
+          <div class="grid grid-cols-4 gap-2">
+            <!-- تبويب: اختر ملف HTML -->
+            <button type="button" data-tab="htmlFile"
+              class="tab-btn active flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl border border-transparent bg-white/70 hover:bg-slate-100 text-slate-600 transition cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/>
+              </svg>
+              <span class="text-[11px] font-bold leading-tight text-center">اختر ملف<br/>HTML</span>
+            </button>
+
+            <!-- تبويب: URL -->
+            <button type="button" data-tab="url"
+              class="tab-btn flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl border border-transparent bg-white/70 hover:bg-slate-100 text-slate-600 transition cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              <span class="text-[11px] font-bold leading-tight text-center">URL</span>
+            </button>
+
+            <!-- تبويب: لصق HTML -->
+            <button type="button" data-tab="pasteHtml"
+              class="tab-btn flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl border border-transparent bg-white/70 hover:bg-slate-100 text-slate-600 transition cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+              </svg>
+              <span class="text-[11px] font-bold leading-tight text-center">لصق HTML</span>
+            </button>
+
+            <!-- تبويب: PDF -->
+            <button type="button" data-tab="pdf"
+              class="tab-btn flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl border border-transparent bg-white/70 hover:bg-slate-100 text-slate-600 transition cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/>
+              </svg>
+              <span class="text-[11px] font-bold leading-tight text-center">PDF</span>
+            </button>
+          </div>
+
+          <!-- مناطق الإدخال المتغيرة حسب التبويب -->
+          <div class="pt-1">
+            <!-- 1. منطقة رفع ملف HTML -->
+            <div id="panel-htmlFile" class="tab-panel">
+              <input id="htmlFileInput" type="file" accept=".html,.htm" class="hidden" />
+              <button type="button" onclick="document.getElementById('htmlFileInput').click()"
+                class="w-full bg-white hover:bg-sky-50 border border-slate-300 rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2.5 text-brand-blue font-bold text-sm transition cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/>
+                </svg>
+                <span>اختر ملف HTML</span>
+              </button>
+              <div id="htmlFileInfo" class="hidden mt-2 text-xs text-slate-600 bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2 flex items-center justify-between">
+                <span id="htmlFileName" class="font-bold truncate"></span>
+                <span id="htmlFileSize" class="text-slate-500 shrink-0 mr-2"></span>
+              </div>
+            </div>
+
+            <!-- 2. منطقة إدخال URL -->
+            <div id="panel-url" class="tab-panel hidden">
+              <input id="urlInput" type="url" placeholder="https://example.com" dir="ltr"
+                class="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-sm font-mono text-right text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition" />
+            </div>
+
+            <!-- 3. منطقة لصق HTML -->
+            <div id="panel-pasteHtml" class="tab-panel hidden">
+              <textarea id="pasteHtmlInput" rows="4" dir="ltr" placeholder="<!DOCTYPE html><html><body><h1>مرحباً</h1></body></html>"
+                class="w-full bg-white border border-slate-300 rounded-2xl p-3.5 text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition resize-none"></textarea>
+            </div>
+
+            <!-- 4. منطقة رفع ملف PDF -->
+            <div id="panel-pdf" class="tab-panel hidden">
+              <input id="pdfFileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+              <button type="button" onclick="document.getElementById('pdfFileInput').click()"
+                class="w-full bg-white hover:bg-sky-50 border border-slate-300 rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2.5 text-brand-blue font-bold text-sm transition cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M20 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/>
+                </svg>
+                <span>اختر ملف PDF</span>
+              </button>
+              <div id="pdfFileInfo" class="hidden mt-2 text-xs text-slate-600 bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2 flex items-center justify-between">
+                <span id="pdfFileName" class="font-bold truncate"></span>
+                <span id="pdfFileSize" class="text-slate-500 shrink-0 mr-2"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- قسم اختر أيقونة (اختياري) -->
+        <div class="space-y-3">
+          <span class="block text-sm font-bold text-slate-700">اختر أيقونة (اختياري)</span>
+          <div class="flex items-center gap-3.5">
+            <!-- مربع معاينة الأيقونة -->
+            <div id="iconPreview"
+              class="w-24 h-24 rounded-3xl bg-white border border-slate-200 shadow-sm flex items-center justify-center overflow-hidden shrink-0">
+              <svg class="w-10 h-10 text-slate-400" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+              </svg>
+            </div>
+
+            <!-- زرا اختيار الأيقونة والاقتراح العشوائي -->
+            <div class="flex-1 flex flex-col gap-2.5">
+              <input id="iconFileInput" type="file" accept="image/*" class="hidden" />
+              <button type="button" onclick="document.getElementById('iconFileInput').click()"
+                class="w-full bg-white hover:bg-sky-50 border border-slate-300 rounded-full py-2.5 px-4 flex items-center justify-center gap-2 text-brand-blue font-bold text-xs sm:text-sm transition cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+                </svg>
+                <span>اختر أيقونة (اختياري)</span>
+              </button>
+
+              <button id="randomIconBtn" type="button"
+                class="w-full bg-white hover:bg-sky-50 border border-slate-300 rounded-full py-2.5 px-4 flex items-center justify-center gap-2 text-brand-blue font-bold text-xs sm:text-sm transition cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 4V2m0 14v-2M8 9h2m10 0h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5"></path>
+                </svg>
+                <span>اقتراح عشوائي</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- بطاقة AAB (متجر Play) - PRO -->
+        <button id="aabProBtn" type="button"
+          class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center gap-3.5 text-right shadow-sm transition cursor-pointer">
+          <div class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h3 class="text-sm font-extrabold text-slate-800">AAB (متجر Play)</h3>
+            <p class="text-xs text-slate-500">يقبل Google Play ملفات AAB فقط</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-amber-50 text-brand-pro border border-amber-200 text-[11px] font-extrabold shrink-0">
+            PRO
+          </span>
+        </button>
+
+        <!-- زر البناء الرئيسي الكبير -->
+        <div class="pt-1">
+          <button id="buildApkBtn" type="button"
+            class="w-full bg-brand-blue hover:bg-brand-blueDark active:scale-[0.985] text-white font-extrabold text-base py-4 rounded-2xl shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2.5 transition cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/>
+            </svg>
+            <span>إنشاء وبناء APK</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- نافذة التقدم والنجاح (Progress / Success)   -->
+    <!-- ========================================== -->
+    <div id="buildModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-5">
+
+        <!-- مرحلة التحميل -->
+        <div id="buildProgressView" class="space-y-4 text-center py-2">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-50 flex items-center justify-center">
+            <svg class="w-8 h-8 text-brand-blue animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">جاري تجهيز الحزمة...</h3>
+            <p id="progressStepText" class="text-xs text-slate-500 mt-1">التحقق من اسم الحزمة...</p>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-brand-blue rounded-full transition-all duration-300" style="width: 10%"></div>
+          </div>
+        </div>
+
+        <!-- مرحلة النجاح وتحميل الملفات -->
+        <div id="buildSuccessView" class="hidden space-y-4">
+          <div class="text-center space-y-2">
+            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-500 flex items-center jus
