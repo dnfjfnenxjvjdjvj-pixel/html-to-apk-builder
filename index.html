@@ -894,7 +894,6 @@
         </div>
     </div>
 
-  
     <!-- واجهة اللعبة -->
     <main class="app">
         <header class="hud-top">
@@ -1234,7 +1233,7 @@
                 { text: "أشعر بقشعريرة رهيبة", anger: -5, reply: "أحب حين تدرك الحقيقة." },
                 { text: "ألتفت خلفي بسرعة", anger: 14, reply: "لم يجد أحداً... لأنني صرت أمامه!" },
                 { text: "أحطم المرآة!", anger: 26, reply: "تحطيم المرآة يُخرجني منها!" }
-         ]},
+            ]},
             { text: "انطفأ الفانوس الوحيد في الغرفة، وصارت الغرفة تفوح برائحة الورد الذابل والتراب المبتل.", anim: "anim-shake", synth: "panic", choices: [
                 { text: "أبقى ساكناً في مكاني", anger: -4, reply: "السكون يجعلني أسمع قلبك." },
                 { text: "أتحسس الجدران بحثاً عن مخرج", anger: 11, reply: "الجدران هنا تتحرك." },
@@ -1532,7 +1531,7 @@
             } catch (e) {}
         }
 
-function speakArabic(text) {
+        function speakArabic(text) {
             if (!('speechSynthesis' in window)) return;
             try {
                 window.speechSynthesis.cancel();
@@ -1722,9 +1721,9 @@ function speakArabic(text) {
             $('jsActor').innerHTML = scare.svg;
             $('jumpscareOverlay').classList.add('active');
             playJumpscareAudio(scare.sound);
-          
+
             // إنقاص محاولة
-          gameState.attempts = Math.max(0, gameState.attempts - 1);
+            gameState.attempts = Math.max(0, gameState.attempts - 1);
             if (gameState.attempts <= 0) {
                 gameState.lockUntil = Date.now() + LOCK_DURATION_MS;
             }
@@ -1736,27 +1735,6 @@ function speakArabic(text) {
                 $('rgbGlitch').classList.remove('active');
                 document.body.classList.remove('shake-light', 'shake-heavy');
 
-                if (gameState.attempts <= 0) {
-                    checkLockStatus();
-                } else {
-                    $('endingBadge').textContent = 'خسارة المحاولة';
-                    $('endingTitle').textContent = 'أغضبتَ روز!';
-                    $('endingDesc').textContent = `وصل غضب روز إلى 100% يا ${gameState.playerName}. تبقى لك ${gameState.attempts} من ${MAX_ATTEMPTS} محاولات.`;
-                    $('endingTeaser').textContent = 'إذا استنفدت كل محاولاتك ستُقفل اللعبة لمدة 15 دقيقة.';
-                    showScreen('end');
-                }
-            }, 2000);
-        }
-
-        function showWinEnding() {
-            activeGame = false;
-            clearInterval(timerId);
-            clearInterval(typeId);
-            stopCustomAudio();
-            $('rgbGlitch').classList.remove('active');
-            document.body.classList.remove('shake-light', 'shake-heavy');
-
-          
                 if (gameState.attempts <= 0) {
                     checkLockStatus();
                 } else {
