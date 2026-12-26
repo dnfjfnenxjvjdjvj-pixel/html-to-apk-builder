@@ -6,7 +6,7 @@ on:
       app_name:
         description: "اسم التطبيق"
         required: true
-        default: "تطبيقي الجديد"
+        default: "روز"
       package_name:
         description: "اسم الحزمة (Package Name)"
         required: true
