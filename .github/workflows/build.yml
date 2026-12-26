@@ -85,9 +85,8 @@ jobs:
               for n in names:
                   resized.save(os.path.join(folder, n), format="PNG")
 
-          xml_fg = "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_foreground.xml"
-          if os.path.exists(xml_fg):
-              os.remove(xml_fg)
+          for xml_file in glob.glob("android/app/src/main/res/mipmap-anydpi*/*.xml"):
+              os.remove(xml_file)
 
           for p in sorted(glob.glob("android/app/src/main/res/mipmap-*/*launcher*")):
               print(p, os.path.getsize(p))
@@ -129,9 +128,8 @@ jobs:
               for n in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
                   resized.save(os.path.join(folder, n), format="PNG")
 
-          xml_fg = "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_foreground.xml"
-          if os.path.exists(xml_fg):
-              os.remove(xml_fg)
+          for xml_file in glob.glob("android/app/src/main/res/mipmap-anydpi*/*.xml"):
+              os.remove(xml_file)
           EOF
 
       - name: Build Debug APK
