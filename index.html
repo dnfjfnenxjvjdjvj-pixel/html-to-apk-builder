@@ -1,671 +1,1954 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>بناء سريع — منشئ تطبيقات APK</title>
-  <!-- خط عربي حديث وواضح -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Cairo', 'system-ui', 'sans-serif'],
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
-          },
-          colors: {
-            brand: {
-              bg: '#F4F7FC',
-              blue: '#0284C7',
-              blueDark: '#0369A1',
-              soft: '#E0F2FE',
-              skyCard: '#EFF6FF',
-              pro: '#D97706'
-            }
-          }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لعبة روز</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           1. الأساسيات والمتغيرات (GPU-Accelerated 60FPS Theme)
+           ========================================================= */
+        :root {
+            --void: #020102;
+            --card-bg: rgba(11, 3, 6, 0.88);
+            --blood: #9b060d;
+            --blood-bright: #ff1a26;
+            --text-main: #f4e8e8;
+            --text-muted: #ae9a9a;
+            --border-gothic: rgba(190, 16, 24, 0.55);
+            --sky-top: #04040a;
+            --sky-mid: #12060c;
         }
-      }
-    }
-  </script>
-  <style>
-    body {
-      background-color: #F4F7FC;
-      font-family: 'Cairo', system-ui, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
 
-    /* انتقال سلس بين الشاشتين */
-    .screen {
-      transition: opacity 0.28s ease, transform 0.28s ease;
-    }
-    .screen-hidden {
-      display: none;
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    .screen-active {
-      display: block;
-      opacity: 1;
-      transform: translateY(0);
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    /* تبويب نشط */
-    .tab-btn.active {
-      background-color: #BAE6FD;
-      color: #0369A1;
-      border-color: #7DD3FC;
-    }
-    .tab-btn.active svg {
-      color: #0284C7;
-    }
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            background-color: var(--void);
+            color: var(--text-main);
+            font-family: 'Tajawal', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+            user-select: none;
+        }
 
-    /* شريط تمرير ناعم */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
-  </style>
+        /* =========================================================
+           2. الخلفية السينمائية (ثابتة + صورة مخصصة لكل سؤال)
+           ========================================================= */
+        .world-bg {
+            position: fixed;
+            inset: -24px;
+            z-index: 0;
+            overflow: hidden;
+            background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 56%, #020102 100%);
+            will-change: opacity;
+        }
+
+        .custom-bg-layer {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0;
+            transition: opacity 0.45s ease;
+            z-index: 1;
+        }
+
+        .custom-bg-layer.active {
+            opacity: 0.72;
+        }
+
+        .parallax-layer {
+            position: absolute;
+            inset: -28px;
+            will-change: transform;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .moon-glow {
+            position: absolute;
+            top: 7%;
+            left: 50%;
+            width: 220px;
+            height: 220px;
+            transform: translate3d(-50%, 0, 0);
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(225, 210, 220, 0.22) 0%, rgba(155, 18, 28, 0.14) 44%, transparent 72%);
+        }
+
+        .scene-svg {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0.9;
+        }
+
+        #rainCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.56;
+        }
+
+        .fog-layer {
+            position: fixed;
+            inset: -30%;
+            width: 160%;
+            height: 160%;
+            pointer-events: none;
+            z-index: 3;
+            background:
+                radial-gradient(circle at 24% 68%, rgba(110, 12, 20, 0.24) 0%, transparent 45%),
+                radial-gradient(circle at 76% 32%, rgba(75, 8, 16, 0.22) 0%, transparent 48%);
+            will-change: transform;
+            animation: fogDrift 22s ease-in-out infinite alternate;
+        }
+
+        @keyframes fogDrift {
+            0% { transform: translate3d(-3%, -2%, 0) scale(1); }
+            100% { transform: translate3d(3%, 2%, 0) scale(1.06); }
+        }
+
+        .blood-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 4;
+            background: radial-gradient(circle at center, transparent 44%, rgba(0, 0, 0, 0.94) 100%);
+        }
+
+        .blood-pulse-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 4;
+            background: radial-gradient(circle at center, transparent 36%, rgba(190, 0, 14, 0.58) 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            will-change: opacity;
+        }
+
+        .rgb-glitch {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            background: linear-gradient(90deg, rgba(255, 0, 20, 0.22), transparent 16%, transparent 84%, rgba(0, 255, 255, 0.14));
+            mix-blend-mode: screen;
+            will-change: transform, opacity;
+        }
+
+        .rgb-glitch.active {
+            opacity: 1;
+            animation: glitchBars 0.14s steps(2) infinite;
+        }
+
+        @keyframes glitchBars {
+            0% { transform: translate3d(-5px, 0, 0) skewX(-1deg); }
+            50% { transform: translate3d(5px, 0, 0) skewX(1deg); }
+            100% { transform: translate3d(0, 0, 0); }
+        }
+
+        .lightning {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 6;
+            background: rgba(235, 240, 255, 0.5);
+            opacity: 0;
+            will-change: opacity;
+            transition: opacity 0.06s linear;
+        }
+
+        .lightning.flash { opacity: 1; }
+        .lightning.crimson { background: rgba(220, 0, 15, 0.46); }
+
+        body.shake-light .app { animation: shakeLight 0.22s infinite; }
+        body.shake-heavy .app { animation: shakeHeavy 0.09s infinite; }
+
+        @keyframes shakeLight {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            25% { transform: translate3d(-2px, 1px, 0); }
+            75% { transform: translate3d(2px, -1px, 0); }
+        }
+
+        @keyframes shakeHeavy {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            25% { transform: translate3d(-5px, 3px, 0); }
+            50% { transform: translate3d(5px, -3px, 0); }
+            75% { transform: translate3d(-3px, -3px, 0); }
+        }
+
+        /* =========================================================
+           3. الواجهة الرئيسية والشريط العلوي
+           ========================================================= */
+        .app {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 720px;
+            min-height: 100vh;
+            margin: 0 auto;
+            padding: 14px 14px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            will-change: transform;
+        }
+
+        .hud-top {
+            width: 100%;
+            background: rgba(12, 3, 6, 0.88);
+            border: 1px solid var(--border-gothic);
+            border-radius: 16px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85);
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .hud-title {
+            font-family: 'Amiri', serif;
+            font-size: 1.28rem;
+            font-weight: 700;
+            color: #fae6e6;
+        }
+
+        .attempts-badge {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #ffd6d8;
+            background: rgba(105, 8, 16, 0.55);
+            border: 1px solid rgba(255, 60, 70, 0.45);
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .anger-pct {
+            font-weight: 900;
+            color: #ff2c38;
+            font-size: 1rem;
+        }
+
+        .anger-track {
+            width: 100%;
+            height: 11px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid rgba(185, 10, 18, 0.55);
+            overflow: hidden;
+        }
+
+        .anger-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #420004, #b0060e, #ff1c28);
+            transform-origin: right center;
+            transform: scaleX(0);
+            will-change: transform;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .meta-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4px;
+            margin-bottom: 6px;
+            font-size: 0.86rem;
+        }
+
+        .pill-info {
+            background: rgba(16, 5, 8, 0.9);
+            border: 1px solid rgba(185, 16, 24, 0.55);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-weight: 700;
+            color: #f4e2e2;
+        }
+
+        /* شارة السؤال قابلة للضغط السري (3 مرات) */
+        .pill-secret {
+            cursor: pointer;
+            transition: transform 0.12s ease, border-color 0.2s ease;
+        }
+
+        .pill-secret:active {
+            transform: scale3d(0.94, 0.94, 1);
+            border-color: #ff4752;
+        }
+
+        .pill-info.urgent {
+            background: rgba(205, 8, 16, 0.95);
+            border-color: #ff6b74;
+            color: #fff;
+            animation: pulseFast 0.45s infinite;
+        }
+
+        @keyframes pulseFast {
+            0%, 100% { transform: scale3d(1, 1, 1); }
+            50% { transform: scale3d(1.07, 1.07, 1); }
+        }
+
+        /* =========================================================
+           4. الشاشات والبطاقات وحقل إدخال الاسم
+           ========================================================= */
+        .screen {
+            display: none;
+            width: 100%;
+            flex-direction: column;
+            align-items: center;
+            animation: screenIn 0.35s ease forwards;
+        }
+
+        .screen.active { display: flex; }
+
+        @keyframes screenIn {
+            from { opacity: 0; transform: translate3d(0, 10px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+
+        .glass-card {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border-gothic);
+            border-radius: 22px;
+            padding: 20px 16px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.92);
+        }
+
+        .main-title {
+            font-family: 'Amiri', serif;
+            font-size: clamp(2.1rem, 8vw, 3.2rem);
+            color: #ffe8e8;
+            text-shadow: 0 0 22px rgba(255, 16, 28, 0.85);
+            line-height: 1.25;
+        }
+
+        .subtitle {
+            color: #ff4450;
+            font-size: 0.98rem;
+            font-weight: 700;
+            margin: 4px 0 10px;
+        }
+
+        .desc-text {
+            color: var(--text-muted);
+            font-size: 0.96rem;
+            line-height: 1.8;
+            max-width: 520px;
+            margin: 0 auto 14px;
+        }
+
+        .name-input-wrap {
+            width: 100%;
+            max-width: 340px;
+            margin: 0 auto 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .name-input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(220, 28, 38, 0.65);
+            background: rgba(6, 2, 4, 0.92);
+            color: #fff;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 1rem;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .name-input:focus {
+            border-color: #ff333e;
+            box-shadow: 0 0 16px rgba(255, 24, 36, 0.45);
+        }
+
+        .input-error {
+            color: #ff5560;
+            font-size: 0.85rem;
+            min-height: 1.2em;
+            font-weight: 700;
+        }
+
+        .btn-blood {
+            background: linear-gradient(135deg, #5a0206, #bd0711);
+            color: #fff;
+            border: 1px solid #ff424d;
+            padding: 13px 34px;
+            border-radius: 14px;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(185, 8, 16, 0.6);
+            transition: transform 0.14s ease, opacity 0.14s ease;
+        }
+
+        .btn-blood:active { transform: scale3d(0.96, 0.96, 1); }
+
+        .btn-secondary {
+            background: rgba(34, 14, 18, 0.92);
+            color: #f3dada;
+            border: 1px solid rgba(200, 40, 50, 0.5);
+            padding: 10px 22px;
+            border-radius: 12px;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* =========================================================
+           5. منصة شخصية روز + الحركات الخاصة بكل سؤال
+           ========================================================= */
+        .rose-stage {
+            width: clamp(220px, 60vw, 295px);
+            height: clamp(248px, 68vw, 330px);
+            position: relative;
+            margin: 4px auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rose-body {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            z-index: 2;
+            transform-origin: center bottom;
+            will-change: transform, opacity;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rose-custom-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 20px;
+            border: 2px solid rgba(200, 18, 28, 0.65);
+            box-shadow: 0 0 28px rgba(160, 0, 12, 0.55);
+            display: block;
+        }
+
+        /* حركات روز المتنوعة */
+        .anim-breath { animation: roseBreath 3.6s ease-in-out infinite; }
+        .anim-shake { animation: roseShake 0.14s infinite; }
+        .anim-zoom { animation: roseZoom 1.1s ease-in-out infinite alternate; }
+        .anim-tilt { animation: roseTilt 2.8s ease-in-out infinite alternate; }
+        .anim-pulse { animation: rosePulse 0.9s ease-in-out infinite; }
+        .anim-float { animation: roseFloat 3.2s ease-in-out infinite; }
+        .anim-glitch { animation: roseGlitch 0.16s steps(2) infinite; }
+        .anim-spin { animation: roseSpin 6s ease-in-out infinite alternate; }
+
+        @keyframes roseBreath {
+            0%, 100% { transform: scale3d(1, 1, 1) translate3d(0, 0, 0); }
+            50% { transform: scale3d(1.02, 1.04, 1) translate3d(0, -5px, 0); }
+        }
+        @keyframes roseShake {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            25% { transform: translate3d(-6px, 3px, 0) rotate(-1.5deg); }
+            75% { transform: translate3d(6px, -3px, 0) rotate(1.5deg); }
+        }
+        @keyframes roseZoom {
+            0% { transform: scale3d(1, 1, 1); }
+            100% { transform: scale3d(1.16, 1.16, 1) translate3d(0, 6px, 0); }
+        }
+        @keyframes roseTilt {
+            0% { transform: rotate(-10deg) scale3d(1.02, 1.02, 1); }
+            100% { transform: rotate(10deg) scale3d(1.02, 1.02, 1); }
+        }
+        @keyframes rosePulse {
+            0%, 100% { transform: scale3d(1, 1, 1); opacity: 1; }
+            50% { transform: scale3d(1.08, 1.08, 1); opacity: 0.82; }
+        }
+        @keyframes roseFloat {
+            0%, 100% { transform: translate3d(0, 6px, 0); opacity: 0.96; }
+            50% { transform: translate3d(0, -14px, 0); opacity: 0.78; }
+        }
+        @keyframes roseGlitch {
+            0% { transform: translate3d(-6px, 2px, 0) skewX(-5deg); opacity: 0.78; }
+            50% { transform: translate3d(6px, -2px, 0) skewX(5deg); opacity: 1; }
+            100% { transform: translate3d(0, 0, 0); opacity: 1; }
+        }
+        @keyframes roseSpin {
+            0% { transform: rotate(-6deg) translate3d(-6px, 0, 0); }
+            100% { transform: rotate(6deg) translate3d(6px, 0, 0); }
+        }
+
+        .hair-sway { transform-origin: 150px 60px; animation: hairWind 4.2s ease-in-out infinite alternate; }
+        @keyframes hairWind { 0% { transform: skewX(-2deg); } 100% { transform: skewX(2.5deg); } }
+
+        .cursed-eyelid { transform-origin: center; animation: blinkCursed 5.2s infinite; }
+        @keyframes blinkCursed { 0%, 92%, 98%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
+
+        .petal-fall { animation: petalDrop 4.5s linear infinite; transform-origin: center; }
+        @keyframes petalDrop { 0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0.95; } 100% { transform: translate3d(-24px, 180px, 0) rotate(220deg); opacity: 0; } }
+
+        .badge-fx {
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translate3d(-50%, 0, 0);
+            z-index: 25;
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+        }
+        .badge-fx.bad { background: rgba(195, 6, 14, 0.96); color: #fff; border: 1px solid #ff8086; animation: popUp 1.35s ease forwards; }
+        .badge-fx.good { background: rgba(14, 96, 54, 0.96); color: #e8fff2; border: 1px solid #59e39b; animation: popUp 1.35s ease forwards; }
+        @keyframes popUp {
+            0% { opacity: 0; transform: translate3d(-50%, 10px, 0) scale3d(0.85, 0.85, 1); }
+            20% { opacity: 1; transform: translate3d(-50%, -4px, 0) scale3d(1.04, 1.04, 1); }
+            80% { opacity: 1; transform: translate3d(-50%, -18px, 0); }
+            100% { opacity: 0; transform: translate3d(-50%, -32px, 0); }
+        }
+
+        /* =========================================================
+           6. الحوار والخيارات
+           ========================================================= */
+        .dialogue-box {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border-gothic);
+            border-radius: 20px;
+            padding: 15px 16px;
+            margin-bottom: 10px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88);
+        }
+
+        .speaker {
+            font-family: 'Amiri', serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #ff3642;
+            margin-bottom: 4px;
+            display: inline-block;
+        }
+
+        .dialogue-text {
+            font-family: 'Amiri', serif;
+            font-size: clamp(1.2rem, 4.1vw, 1.52rem);
+            line-height: 1.75;
+            color: #f8ecec;
+            min-height: 3em;
+        }
+
+        .reply-whisper {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(180, 20, 28, 0.3);
+            font-family: 'Amiri', serif;
+            font-size: 1.02rem;
+            color: #ff6b74;
+            min-height: 1.35em;
+        }
+
+        .choices {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .choice-btn {
+            width: 100%;
+            background: rgba(20, 7, 10, 0.94);
+            border: 1px solid rgba(185, 12, 20, 0.5);
+            color: #f7e8e8;
+            padding: 13px 16px;
+            border-radius: 14px;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 0.98rem;
+            font-weight: 700;
+            text-align: right;
+            cursor: pointer;
+            transition: transform 0.14s ease, background-color 0.14s ease;
+        }
+
+        .choice-btn:hover:not(:disabled), .choice-btn:active:not(:disabled) {
+            background: rgba(110, 10, 16, 0.95);
+            border-color: #ff4550;
+            transform: translate3d(-4px, 0, 0);
+        }
+        .choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* =========================================================
+           7. شاشة قفل الـ 15 دقيقة
+           ========================================================= */
+        .lock-timer {
+            font-family: 'Tajawal', sans-serif;
+            font-size: clamp(2.6rem, 11vw, 4.2rem);
+            font-weight: 900;
+            color: #ff222e;
+            letter-spacing: 3px;
+            margin: 14px 0;
+            text-shadow: 0 0 24px rgba(255, 0, 16, 0.8);
+            direction: ltr;
+        }
+
+        /* =========================================================
+           8. الفزعات المفاجئة المتغيرة (4 شخصيات)
+           ========================================================= */
+        .jumpscare-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .jumpscare-overlay.active {
+            display: flex;
+            animation: jsFlash 0.07s infinite;
+        }
+
+        @keyframes jsFlash {
+            0% { background: #140000; }
+            50% { background: #ff0f1a; }
+            100% { background: #ffffff; }
+        }
+
+        .js-actor {
+            width: min(98vw, 540px);
+            height: min(98vw, 540px);
+            animation: jsPop 0.12s cubic-bezier(0.06, 0.94, 0.18, 1) forwards, jsShake 0.045s 0.12s infinite;
+        }
+
+        @keyframes jsPop {
+            from { transform: scale3d(0.2, 0.2, 1); opacity: 0.35; }
+            to { transform: scale3d(1.25, 1.25, 1); opacity: 1; }
+        }
+        @keyframes jsShake {
+            0% { transform: scale3d(1.25, 1.25, 1) translate3d(-12px, 10px, 0) rotate(-2deg); }
+            50% { transform: scale3d(1.32, 1.32, 1) translate3d(12px, -10px, 0) rotate(2deg); }
+            100% { transform: scale3d(1.26, 1.26, 1) translate3d(-8px, -10px, 0) rotate(-1deg); }
+        }
+
+        /* =========================================================
+           9. النوافذ المنبثقة (كلمة المرور + لوحة التحكم السرية)
+           ========================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 9000;
+            background: rgba(0, 0, 0, 0.88);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.active { display: flex; }
+
+        .modal-card {
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #12060a;
+            border: 1px solid #bd101c;
+            border-radius: 20px;
+            padding: 20px 18px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95);
+            text-align: right;
+        }
+
+        .modal-title {
+            font-family: 'Amiri', serif;
+            font-size: 1.65rem;
+            color: #ffe2e2;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .ctrl-group {
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .ctrl-label {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #f4dcdc;
+        }
+
+        .ctrl-input, .ctrl-select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(195, 24, 34, 0.55);
+            background: #070204;
+            color: #fff;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .ctrl-status {
+            font-size: 0.82rem;
+            color: #9be8b8;
+            min-height: 1.1em;
+        }
+
+        .ctrl-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .save-toast {
+            margin-top: 10px;
+            text-align: center;
+            font-weight: 700;
+            color: #6df0a4;
+            min-height: 1.3em;
+        }
+
+        .ending-badge {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 50, 60, 0.65);
+            background: rgba(120, 8, 16, 0.65);
+            color: #ffe4e6;
+        }
+
+        .part2-box {
+            margin: 14px auto 18px;
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 38, 48, 0.72);
+            background: linear-gradient(135deg, rgba(58, 2, 8, 0.95), rgba(14, 4, 8, 0.96));
+            font-family: 'Amiri', serif;
+            font-size: clamp(1.18rem, 4vw, 1.48rem);
+            color: #fff;
+            line-height: 1.7;
+        }
+    </style>
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex justify-center">
-
-  <!-- إطار التطبيق المتجاوب للجوال وسطح المكتب -->
-  <div class="w-full max-w-md min-h-screen bg-[#F7F9FC] sm:shadow-xl sm:my-6 sm:rounded-[32px] sm:min-h-[820px] sm:border sm:border-slate-200/80 relative overflow-hidden flex flex-col">
-
-    <!-- ========================================== -->
-    <!-- 1. شاشة البداية (Start Screen)              -->
-    <!-- ========================================== -->
-    <main id="startScreen" class="screen screen-active flex-1 p-6 pt-10 flex flex-col">
-      <!-- شريط علوي بسيط مع سهم رجوع شكلي -->
-      <div class="flex items-center justify-start mb-8">
-        <button type="button" onclick="showToast('أنت الآن في الشاشة الرئيسية')"
-          class="w-10 h-10 rounded-full hover:bg-slate-200/60 flex items-center justify-center text-slate-700 transition cursor-pointer">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-            <polyline points="12 5 19 12 12 19"></polyline>
-          </svg>
-        </button>
-      </div>
-
-      <!-- العنوان الرئيسي والنص الفرعي -->
-      <div class="mb-8">
-        <h1 class="text-3xl font-extrabold text-slate-900 mb-3 tracking-tight">ما الذي تريد إنشاءه؟</h1>
-        <p class="text-[15px] text-slate-500 leading-relaxed font-medium">
-          اختر نقطة بداية. يمكنك تحويل أي مستند إلى تطبيق لاحقاً.
-        </p>
-      </div>
-
-      <!-- بطاقة "بناء سريع" التفاعلية الكبيرة -->
-      <button id="goToQuickBuild" type="button"
-        class="w-full text-right bg-[#EBF3FE] hover:bg-[#E1EEFD] active:scale-[0.985] border border-blue-100 rounded-3xl p-5 flex items-center gap-4 shadow-sm transition-all duration-200 cursor-pointer relative overflow-hidden group">
-        <!-- شريط جانبي أزرق مميز -->
-        <span class="absolute right-0 top-3 bottom-3 w-1.5 bg-blue-500 rounded-l-full"></span>
-
-        <!-- أيقونة الصاعقة الزرقاء -->
-        <div class="w-16 h-16 rounded-2xl bg-[#D8E7FD] flex items-center justify-center shrink-0 group-hover:scale-105 transition">
-          <svg class="w-8 h-8 text-blue-600" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
-          </svg>
-        </div>
-
-        <!-- النص والوصف -->
-        <div class="flex-1 min-w-0">
-          <h2 class="text-lg font-extrabold text-slate-900 mb-1">بناء سريع</h2>
-          <p class="text-xs sm:text-sm text-slate-600 leading-snug">
-            حوّل ملفات HTML والويب وPDF إلى ملف APK ببضع نقرات
-          </p>
-        </div>
-
-        <!-- سهم التنقل -->
-        <div class="text-slate-500 group-hover:-translate-x-1 transition shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
-        </div>
-      </button>
-
-      <!-- ملاحظة لطيفة أسفل الشاشة -->
-      <div class="mt-auto pt-12 text-center">
-        <span class="inline-flex items-center gap-1.5 text-xs text-slate-400 bg-white/80 border border-slate-200/70 px-3.5 py-1.5 rounded-full">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          واجهة محاكاة وتوليد ملفات بناء APK
-        </span>
-      </div>
-    </main>
-
-    <!-- ========================================== -->
-    <!-- 2. شاشة البناء السريع (Quick Build Screen)  -->
-    <!-- ========================================== -->
-    <main id="quickBuildScreen" class="screen screen-hidden flex-1 flex flex-col bg-[#F7F9FC] h-full">
-
-      <!-- الشريط العلوي -->
-      <header class="px-5 pt-6 pb-4 flex items-center gap-3 sticky top-0 bg-[#F7F9FC]/95 backdrop-blur-md z-10">
-        <button id="backToStartBtn" type="button"
-          class="w-10 h-10 rounded-full hover:bg-slate-200/70 flex items-center justify-center text-slate-800 transition cursor-pointer">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-            <polyline points="12 5 19 12 12 19"></polyline>
-          </svg>
-        </button>
-        <h1 class="text-xl font-extrabold text-slate-900">بناء سريع</h1>
-      </header>
-
-      <!-- محتوى النموذج القابل للتمرير -->
-      <div class="px-5 pb-8 space-y-5 flex-1 overflow-y-auto">
-
-        <!-- حقل اسم التطبيق -->
-        <div class="space-y-1.5">
-          <label for="appName" class="block text-sm font-bold text-slate-700">اسم التطبيق</label>
-          <input id="appName" type="text" placeholder="تطبيقي الرائع"
-            class="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition" />
-        </div>
-
-        <!-- حقل اسم الحزمة -->
-        <div class="space-y-1.5">
-          <label for="pkgName" class="block text-sm font-bold text-slate-700">اسم الحزمة</label>
-          <input id="pkgName" type="text" placeholder="com.yourname.yourapp" dir="ltr"
-            class="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-sm font-mono text-right text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition" />
-          <p class="text-[11px] text-slate-500 leading-relaxed pt-0.5">
-            يجب أن يطابق اسم الحزمة لهذا التطبيق في <span class="font-semibold text-slate-700">Google Play Console</span>. اتركه فارغاً ليتم إنشاؤه تلقائياً.
-          </p>
-        </div>
-
-        <!-- قسم مصدر المحتوى -->
-        <div class="space-y-3">
-          <span class="block text-sm font-bold text-slate-700">مصدر المحتوى</span>
-
-          <!-- 4 أزرار اختيار (Tabs) -->
-          <div class="grid grid-cols-4 gap-2">
-            <!-- تبويب: اختر ملف HTML -->
-            <button type="button" data-tab="htmlFile"
-              class="tab-btn active flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl border border-transparent bg-white/70 hover:bg-slate-100 text-slate-600 transition cursor-pointer">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/>
-              </svg>
-              <span class="text-[11px] font-bold leading-tight text-center">اختر ملف<br/>HTML</span>
-            </button>
-
-            <!-- تبويب: URL -->
-            <button type="button" data-tab="url"
-              class="tab-btn flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl border border-transparent bg-white/70 hover:bg-slate-100 text-slate-600 transition cursor-pointer">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-              </svg>
-              <span class="text-[11px] font-bold leading-tight text-center">URL</span>
-            </button>
-
-            <!-- تبويب: لصق HTML -->
-            <button type="button" data-tab="pasteHtml"
-              class="tab-btn flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl border border-transparent bg-white/70 hover:bg-slate-100 text-slate-600 transition cursor-pointer">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
-              </svg>
-              <span class="text-[11px] font-bold leading-tight text-center">لصق HTML</span>
-            </button>
-
-            <!-- تبويب: PDF -->
-            <button type="button" data-tab="pdf"
-              class="tab-btn flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl border border-transparent bg-white/70 hover:bg-slate-100 text-slate-600 transition cursor-pointer">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M20 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm4-3H19v1h1.5V11H19v2h-1.5V7h3v1.5zM9 9.5h1v-1H9v1zM4 6H2v14a2 2 0 0 0 2 2h14v-2H4V6zm10 5.5h1v-3h-1v3z"/>
-              </svg>
-              <span class="text-[11px] font-bold leading-tight text-center">PDF</span>
-            </button>
-          </div>
-
-          <!-- مناطق الإدخال المتغيرة حسب التبويب -->
-          <div class="pt-1">
-            <!-- 1. منطقة رفع ملف HTML -->
-            <div id="panel-htmlFile" class="tab-panel">
-              <input id="htmlFileInput" type="file" accept=".html,.htm" class="hidden" />
-              <button type="button" onclick="document.getElementById('htmlFileInput').click()"
-                class="w-full bg-white hover:bg-sky-50 border border-slate-300 rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2.5 text-brand-blue font-bold text-sm transition cursor-pointer">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/>
-                </svg>
-                <span>اختر ملف HTML</span>
-              </button>
-              <div id="htmlFileInfo" class="hidden mt-2 text-xs text-slate-600 bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2 flex items-center justify-between">
-                <span id="htmlFileName" class="font-bold truncate"></span>
-                <span id="htmlFileSize" class="text-slate-500 shrink-0 mr-2"></span>
-              </div>
-            </div>
-
-            <!-- 2. منطقة إدخال URL -->
-            <div id="panel-url" class="tab-panel hidden">
-              <input id="urlInput" type="url" placeholder="https://example.com" dir="ltr"
-                class="w-full bg-white border border-slate-300 rounded-2xl px-4 py-3.5 text-sm font-mono text-right text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition" />
-            </div>
-
-            <!-- 3. منطقة لصق HTML -->
-            <div id="panel-pasteHtml" class="tab-panel hidden">
-              <textarea id="pasteHtmlInput" rows="4" dir="ltr" placeholder="<!DOCTYPE html><html><body><h1>مرحباً</h1></body></html>"
-                class="w-full bg-white border border-slate-300 rounded-2xl p-3.5 text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 transition resize-none"></textarea>
-            </div>
-
-            <!-- 4. منطقة رفع ملف PDF -->
-            <div id="panel-pdf" class="tab-panel hidden">
-              <input id="pdfFileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
-              <button type="button" onclick="document.getElementById('pdfFileInput').click()"
-                class="w-full bg-white hover:bg-sky-50 border border-slate-300 rounded-2xl py-3.5 px-4 flex items-center justify-center gap-2.5 text-brand-blue font-bold text-sm transition cursor-pointer">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M20 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/>
-                </svg>
-                <span>اختر ملف PDF</span>
-              </button>
-              <div id="pdfFileInfo" class="hidden mt-2 text-xs text-slate-600 bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2 flex items-center justify-between">
-                <span id="pdfFileName" class="font-bold truncate"></span>
-                <span id="pdfFileSize" class="text-slate-500 shrink-0 mr-2"></span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- قسم اختر أيقونة (اختياري) -->
-        <div class="space-y-3">
-          <span class="block text-sm font-bold text-slate-700">اختر أيقونة (اختياري)</span>
-          <div class="flex items-center gap-3.5">
-            <!-- مربع معاينة الأيقونة -->
-            <div id="iconPreview"
-              class="w-24 h-24 rounded-3xl bg-white border border-slate-200 shadow-sm flex items-center justify-center overflow-hidden shrink-0">
-              <svg class="w-10 h-10 text-slate-400" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
-              </svg>
-            </div>
-
-            <!-- زرا اختيار الأيقونة والاقتراح العشوائي -->
-            <div class="flex-1 flex flex-col gap-2.5">
-              <input id="iconFileInput" type="file" accept="image/*" class="hidden" />
-              <button type="button" onclick="document.getElementById('iconFileInput').click()"
-                class="w-full bg-white hover:bg-sky-50 border border-slate-300 rounded-full py-2.5 px-4 flex items-center justify-center gap-2 text-brand-blue font-bold text-xs sm:text-sm transition cursor-pointer">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
-                </svg>
-                <span>اختر أيقونة (اختياري)</span>
-              </button>
-
-              <button id="randomIconBtn" type="button"
-                class="w-full bg-white hover:bg-sky-50 border border-slate-300 rounded-full py-2.5 px-4 flex items-center justify-center gap-2 text-brand-blue font-bold text-xs sm:text-sm transition cursor-pointer">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M15 4V2m0 14v-2M8 9h2m10 0h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5"></path>
-                </svg>
-                <span>اقتراح عشوائي</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- بطاقة AAB (متجر Play) - PRO -->
-        <button id="aabProBtn" type="button"
-          class="w-full bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center gap-3.5 text-right shadow-sm transition cursor-pointer">
-          <div class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/>
+<body>
+    <!-- الخلفية السينمائية -->
+    <div id="worldBg" class="world-bg">
+        <div id="customBgLayer" class="custom-bg-layer"></div>
+        <div class="moon-glow"></div>
+        <div id="parallaxLayer" class="parallax-layer">
+            <svg class="scene-svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#ffd28a" stop-opacity="0.72"/>
+                        <stop offset="45%" stop-color="#8e3a16" stop-opacity="0.22"/>
+                        <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+                <path d="M0,620 L40,210 L65,210 L95,620 Z M120,630 L155,140 L175,140 L215,630 Z M990,630 L1025,160 L1048,160 L1085,630 Z M1100,630 L1140,220 L1165,220 L1200,630 Z" fill="#050306"/>
+                <path d="M155,240 L70,180 M170,220 L250,150 M1030,250 L940,180 M1045,230 L1130,150" stroke="#080408" stroke-width="10" stroke-linecap="round"/>
+                <rect x="0" y="610" width="1200" height="200" fill="#090507"/>
+                <rect x="330" y="210" width="58" height="420" fill="#140f12" stroke="#050304" stroke-width="3"/>
+                <rect x="812" y="210" width="58" height="420" fill="#140f12" stroke="#050304" stroke-width="3"/>
+                <g stroke="#241517" stroke-width="8">
+                    <path d="M388,260 L812,260 M388,520 L812,520"/>
+                    <path d="M430,220 L430,615 M475,205 L475,615 M520,192 L520,615 M565,186 L565,615 M635,186 L635,615 M680,192 L680,615 M725,205 L725,615 M770,220 L770,615"/>
+                </g>
+                <circle cx="841" cy="240" r="105" fill="url(#lampGlow)"/>
+                <rect x="827" y="160" width="28" height="42" rx="4" fill="#2c140e" stroke="#0b0505" stroke-width="3"/>
+                <rect x="832" y="167" width="18" height="26" fill="#ffcf7a" opacity="0.9"/>
             </svg>
-          </div>
-          <div class="flex-1 min-w-0">
-            <h3 class="text-sm font-extrabold text-slate-800">AAB (متجر Play)</h3>
-            <p class="text-xs text-slate-500">يقبل Google Play ملفات AAB فقط</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-amber-50 text-brand-pro border border-amber-200 text-[11px] font-extrabold shrink-0">
-            PRO
-          </span>
-        </button>
-
-        <!-- زر البناء الرئيسي الكبير -->
-        <div class="pt-1">
-          <button id="buildApkBtn" type="button"
-            class="w-full bg-brand-blue hover:bg-brand-blueDark active:scale-[0.985] text-white font-extrabold text-base py-4 rounded-2xl shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2.5 transition cursor-pointer">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/>
-            </svg>
-            <span>إنشاء وبناء APK</span>
-             </button>
         </div>
-      </div>
-    </main>
-
-    <!-- ========================================== -->
-    <!-- نافذة التقدم والنجاح (Progress / Success)   -->
-    <!-- ========================================== -->
-    <div id="buildModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-5">
-
-        <!-- مرحلة التحميل -->
-        <div id="buildProgressView" class="space-y-4 text-center py-2">
-          <div class="w-16 h-16 mx-auto rounded-2xl bg-sky-50 flex items-center justify-center">
-            <svg class="w-8 h-8 text-brand-blue animate-spin" viewBox="0 0 24 24" fill="none">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-lg font-extrabold text-slate-900">جاري تجهيز الحزمة...</h3>
-            <p id="progressStepText" class="text-xs text-slate-500 mt-1">التحقق من اسم الحزمة...</p>
-          </div>
-          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-            <div id="progressBar" class="h-full bg-brand-blue rounded-full transition-all duration-300" style="width: 10%"></div>
-          </div>
-        </div>
-
-        <!-- مرحلة النجاح وتحميل الملفات -->
-        <div id="buildSuccessView" class="hidden space-y-4">
-          <div class="text-center space-y-2">
-            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center">
-              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            </div>
-            <h3 class="text-lg font-extrabold text-slate-900">تم تجهيز ملفات البناء!</h3>
-            <p class="text-xs text-slate-600 leading-relaxed bg-amber-50 border border-amber-200/80 rounded-xl p-3 text-right">
-              <strong>ملاحظة تقنية:</strong> هذا النموذج يعمل داخل المتصفح فقط ولا يوقّع ملف APK ثنائياً محلياً. للحصول على ملف <code>app.apk</code> حقيقي للتثبيت، حمّل ملف الأتمتة وارفع مشروعك إلى GitHub Actions.
-            </p>
-          </div>
-
-          <div class="space-y-2.5">
-            <button id="downloadWorkflowBtn" type="button"
-              class="w-full bg-brand-blue hover:bg-brand-blueDark text-white font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              <span>تحميل ملف build-workflow.yml</span>
-            </button>
-
-            <button id="downloadConfigBtn" type="button"
-              class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-              </svg>
-              <span>تحميل إعدادات التطبيق (app-config.json)</span>
-            </button>
-
-            <button id="closeBuildModalBtn" type="button"
-              class="w-full text-slate-500 hover:text-slate-700 font-bold text-xs py-2 cursor-pointer">
-              إغلاق
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
 
-    <!-- إشعار Toast منبثق -->
-    <div id="toast"
-      class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-5 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 z-50 whitespace-nowrap">
+    <canvas id="rainCanvas"></canvas>
+    <div class="fog-layer"></div>
+    <div class="blood-vignette"></div>
+    <div id="bloodPulseOverlay" class="blood-pulse-overlay"></div>
+    <div id="rgbGlitch" class="rgb-glitch"></div>
+    <div id="lightning" class="lightning"></div>
+
+    <!-- شاشة الفزعة المفاجئة -->
+    <div id="jumpscareOverlay" class="jumpscare-overlay" aria-hidden="true">
+        <div id="jsActor" class="js-actor"></div>
     </div>
-  </div>
 
-  <script>
-    const state = {
-      activeTab: 'htmlFile',
-      htmlFile: null,
-      pdfFile: null,
-      iconDataUrl: null,
-      iconLabel: 'default'
-    };
+    <!-- نافذة كلمة المرور للوحة التحكم السرية -->
+    <div id="pwdModal" class="modal-backdrop">
+        <div class="modal-card">
+            <h3 class="modal-title">الدخول السري</h3>
+            <div class="ctrl-group">
+                <label class="ctrl-label" for="pwdInput">أدخل كلمة المرور للتحكم:</label>
+                <input id="pwdInput" type="password" class="ctrl-input" placeholder="••••••" autocomplete="off">
+                <div id="pwdError" class="input-error"></div>
+            </div>
+            <div class="ctrl-actions">
+                <button id="pwdSubmitBtn" type="button" class="btn-blood">دخول</button>
+                <button id="pwdCancelBtn" type="button" class="btn-secondary">إلغاء</button>
+            </div>
+        </div>
+    </div>
 
-    const $ = (id) => document.getElementById(id);
+    <!-- لوحة التحكم الشاملة لكل سؤال -->
+    <div id="adminModal" class="modal-backdrop">
+        <div class="modal-card">
+            <h3 class="modal-title">لوحة التحكم — تخصيص الأسئلة</h3>
 
-    // دالة إظهار الإشعار Toast
-    let toastTimer;
-    function showToast(msg) {
-      const toast = $('toast');
-      toast.textContent = msg;
-      toast.classList.remove('opacity-0');
-      toast.classList.add('opacity-100');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove('opacity-100');
-        toast.classList.add('opacity-0');
-      }, 2800);
-    }
+            <div class="ctrl-group">
+                <label class="ctrl-label" for="adminQSelect">اختر رقم السؤال (1 إلى 20):</label>
+                <select id="adminQSelect" class="ctrl-select"></select>
+            </div>
 
-    // التنقل بين شاشة البداية وشاشة البناء السريع
-    $('goToQuickBuild').addEventListener('click', () => {
-      $('startScreen').classList.replace('screen-active', 'screen-hidden');
-      setTimeout(() => {
-        $('quickBuildScreen').classList.replace('screen-hidden', 'screen-active');
-      }, 40);
-    });
+            <div class="ctrl-group">
+                <label class="ctrl-label" for="adminRoseImg">صورة روز لهذا السؤال (اختيار من الجهاز):</label>
+                <input id="adminRoseImg" type="file" accept="image/*" class="ctrl-input">
+                <span id="roseImgStatus" class="ctrl-status"></span>
+            </div>
 
-    $('backToStartBtn').addEventListener('click', () => {
-      $('quickBuildScreen').classList.replace('screen-active', 'screen-hidden');
-      setTimeout(() => {
-        $('startScreen').classList.replace('screen-hidden', 'screen-active');
-      }, 40);
-    });
+            <div class="ctrl-group">
+                <label class="ctrl-label" for="adminBgImg">صورة الخلفية لهذا السؤال (اختيار من الجهاز):</label>
+                <input id="adminBgImg" type="file" accept="image/*" class="ctrl-input">
+                <span id="bgImgStatus" class="ctrl-status"></span>
+            </div>
 
-    // إدارة تبويبات مصدر المحتوى
-    document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const tab = btn.dataset.tab;
-        state.activeTab = tab;
+            <div class="ctrl-group">
+                <label class="ctrl-label" for="adminAudioFile">ملف صوت/موسيقى لهذا السؤال (من الجهاز):</label>
+                <input id="adminAudioFile" type="file" accept="audio/*" class="ctrl-input">
+                <span id="audioFileStatus" class="ctrl-status"></span>
+            </div>
 
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
+            <div class="ctrl-group">
+                <label class="ctrl-label" for="adminSynthType">نوع الموسيقى المولّدة (Web Audio API):</label>
+                <select id="adminSynthType" class="ctrl-select">
+                    <option value="deep">همس عميق ومظلم</option>
+                    <option value="tense">توتر مرتفع</option>
+                    <option value="eerie">صفير شبحي</option>
+                    <option value="dread">رعب ثقيل</option>
+                    <option value="panic">ذعر متسارع</option>
+                </select>
+            </div>
 
-        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
-        $(`panel-${tab}`).classList.remove('hidden');
-      });
-    });
+            <div class="ctrl-group">
+                <label class="ctrl-label" for="adminAnimType">حركة روز لهذا السؤال:</label>
+                <select id="adminAnimType" class="ctrl-select">
+                    <option value="anim-breath">تنفس ثقيل</option>
+                    <option value="anim-shake">اهتزاز عنيف</option>
+                    <option value="anim-zoom">اقتراب مفاجئ</option>
+                    <option value="anim-tilt">ميلان الرأس</option>
+                    <option value="anim-pulse">نبض أحمر</option>
+                    <option value="anim-float">طفو شبح</option>
+                    <option value="anim-glitch">ارتعاش Glitch</option>
+                    <option value="anim-spin">دوران بطيء</option>
+                </select>
+            </div>
 
-    // تنسيق حجم الملف
-    function formatBytes(bytes) {
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-      return (bytes / 1048576).toFixed(2) + ' MB';
-    }
+            <div class="ctrl-actions">
+                <button id="adminSaveBtn" type="button" class="btn-blood">حفظ التغييرات</button>
+                <button id="adminResetQBtn" type="button" class="btn-secondary">إرجاع افتراضي لهذا السؤال</button>
+                <button id="adminCloseBtn" type="button" class="btn-secondary">إغلاق</button>
+            </div>
+            <div id="saveToast" class="save-toast"></div>
+        </div>
+    </div>
 
-    // رفع ملف HTML
-    $('htmlFileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      state.htmlFile = file;
-      $('htmlFileName').textContent = file.name;
-      $('htmlFileSize').textContent = formatBytes(file.size);
-      $('htmlFileInfo').classList.remove('hidden');
-      showToast('تم إرفاق ملف HTML بنجاح');
-    });
+  
+    <!-- واجهة اللعبة -->
+    <main class="app">
+        <header class="hud-top">
+            <div class="hud-row">
+                <span class="hud-title">🥀 لعبة روز</span>
+                <span id="attemptsBadge" class="attempts-badge">المحاولات: 5 / 5</span>
+                <span id="angerPct" class="anger-pct">0%</span>
+            </div>
+            <div class="anger-track">
+                <div id="angerFill" class="anger-fill"></div>
+            </div>
+        </header>
 
-    // رفع ملف PDF
-    $('pdfFileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      state.pdfFile = file;
-      $('pdfFileName').textContent = file.name;
-      $('pdfFileSize').textContent = formatBytes(file.size);
-      $('pdfFileInfo').classList.remove('hidden');
-      showToast('تم إرفاق ملف PDF بنجاح');
-    });
+        <!-- شاشة البداية -->
+        <section id="startScreen" class="screen active">
+            <div class="glass-card">
+                <h1 class="main-title">لعبة روز</h1>
+                <p class="subtitle">لا تجعل روز تغضب...</p>
+                <div class="rose-stage">
+                    <div class="rose-body anim-breath" data-rose-slot></div>
+                </div>
+                <p class="desc-text">
+                    أمامك <strong>20 سؤالاً</strong>: أول 10 أسئلة تروي قصة رعب متسلسلة، والـ 10 الأخيرة موجهة لك <strong>باسمك</strong>.<br>
+                    لديك <strong>5 محاولات</strong> فقط... وإذا خسرتها كلها ستُقفل اللعبة لمدة <strong>15 دقيقة</strong>.
+                </p>
+                <div class="name-input-wrap">
+                    <input id="playerNameInput" type="text" class="name-input" maxlength="24" placeholder="اكتب اسمك هنا لتدخل منطقة روز...">
+                    <div id="nameError" class="input-error"></div>
+                </div>
+                <button id="startBtn" type="button" class="btn-blood">دخول منطقة روز</button>
+            </div>
+        </section>
 
-    // رفع صورة أيقونة
-    $('iconFileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        state.iconDataUrl = ev.target.result;
-        state.iconLabel = file.name;
-        $('iconPreview').innerHTML = `<img src="${ev.target.result}" alt="Icon" class="w-full h-full object-cover" />`;
-        showToast('تم تحديث أيقونة التطبيق');
-      };
-      reader.readAsDataURL(file);
-    });
+        <!-- شاشة الترحيب -->
+        <section id="introScreen" class="screen">
+            <div class="glass-card">
+                <div class="rose-stage">
+                    <div id="introRose" class="rose-body anim-zoom" data-rose-slot></div>
+                </div>
+                <span class="speaker">روز:</span>
+                <p id="introText" class="dialogue-text"></p>
+            </div>
+        </section>
 
-    // توليد أيقونة عشوائية جذابة SVG
-    const randomIcons = [
-      { bg: 'linear-gradient(135deg, #0284C7, #38BDF8)', emoji: '🚀' },
-      { bg: 'linear-gradient(135deg, #6366F1, #A855F7)', emoji: '⚡' },
-      { bg: 'linear-gradient(135deg, #10B981, #34D399)', emoji: '🌿' },
-      { bg: 'linear-gradient(135deg, #F59E0B, #F97316)', emoji: '🔥' },
-      { bg: 'linear-gradient(135deg, #EC4899, #F43F5E)', emoji: '💎' },
-      { bg: 'linear-gradient(135deg, #0F172A, #334155)', emoji: '🛠️' }
-    ];
+        <!-- شاشة اللعب -->
+        <section id="gameScreen" class="screen">
+            <div class="meta-bar">
+                <span id="qCounter" class="pill-info pill-secret" title="اضغط 3 مرات متتالية">السؤال 1 / 20</span>
+                <span id="timerPill" class="pill-info">⏳ <span id="timerNum">15</span>ث</span>
+            </div>
 
-    $('randomIconBtn').addEventListener('click', () => {
-      const pick = randomIcons[Math.floor(Math.random() * randomIcons.length)];
-      state.iconLabel = `random-${pick.emoji}`;
-      $('iconPreview').innerHTML = `
-        <div class="w-full h-full flex items-center justify-center text-4xl" style="background: ${pick.bg};">
-          ${pick.emoji}
-        </div>`;
-      showToast('تم اقتراح أيقونة عشوائية');
-    });
+            <div class="rose-stage">
+                <div id="badgeFx" class="badge-fx"></div>
+                <div id="roseBody" class="rose-body anim-breath" data-rose-slot></div>
+            </div>
 
-    // زر AAB PRO
-    $('aabProBtn').addEventListener('click', () => {
-      showToast('ميزة AAB تحتاج نسخة PRO أو خادم بناء سحابي');
-    });
+            <div class="dialogue-box">
+                <span class="speaker">روز:</span>
+                <p id="dialogueText" class="dialogue-text"></p>
+                <p id="replyWhisper" class="reply-whisper"></p>
+            </div>
 
-    // جمع بيانات التطبيق الحالية
-    function getAppConfig() {
-      const rawName = $('appName').value.trim() || 'تطبيقي الرائع';
-      let pkg = $('pkgName').value.trim();
-      if (!pkg) {
-        const rand = Math.floor(1000 + Math.random() * 9000);
-        pkg = `com.quickapk.app${rand}`;
-        $('pkgName').value = pkg;
-      }
+            <div id="choicesBox" class="choices"></div>
+        </section>
 
-      let sourceValue = '';
-      if (state.activeTab === 'htmlFile') sourceValue = state.htmlFile ? state.htmlFile.name : 'index.html';
-      if (state.activeTab === 'pdf') sourceValue = state.pdfFile ? state.pdfFile.name : 'document.pdf';
-      if (state.activeTab === 'url') sourceValue = $('urlInput').value.trim() || 'https://example.com';
-      if (state.activeTab === 'pasteHtml') sourceValue = 'inline-html-code';
+        <!-- شاشة النهاية -->
+        <section id="endScreen" class="screen">
+            <div class="glass-card">
+                <span id="endingBadge" class="ending-badge">النهاية</span>
+                <h2 id="endingTitle" class="main-title">النهاية</h2>
+                <p id="endingDesc" class="desc-text"></p>
+                <div id="endingTeaser" class="part2-box"></div>
+                <button id="retryBtn" type="button" class="btn-blood">إعادة المحاولة</button>
+            </div>
+        </section>
 
-      return {
-        appName: rawName,
-        packageName: pkg,
-        versionName: '1.0.0',
-        sourceType: state.activeTab,
-        sourceValue,
-        icon: state.iconLabel,
-        generatedAt: new Date().toISOString()
-      };
-    }
+        <!-- شاشة القفل (15 دقيقة) -->
+        <section id="lockScreen" class="screen">
+            <div class="glass-card">
+                <h2 class="main-title">أُغلقت منطقة روز</h2>
+                <p class="subtitle">لقد استنفدت جميع محاولاتك الـ 5</p>
+                <div class="rose-stage">
+                    <div class="rose-body anim-pulse" data-rose-slot></div>
+                </div>
+                <div id="lockTimer" class="lock-timer">15:00</div>
+                <p class="desc-text">
+                    لا يمكنك الدخول الآن... انتظر حتى ينتهي الوقت لتعود لك <strong>5 محاولات</strong> جديدة.
+                </p>
+            </div>
+        </section>
+    </main>
 
-    // توليد محتوى build-workflow.yml
-    function generateWorkflowYaml(cfg) {
-      return `name: Build ${cfg.appName} APK
+    <script>
+        /* =========================================================
+           1. الثوابت والتخزين المحلي (المحاولات + القفل + الإعدادات)
+           ========================================================= */
+        const STATE_KEY = 'rose_game_state_v2';
+        const CONFIG_KEY = 'rose_game_qconfig_v2';
+        const ADMIN_PWD = '1@2#3$';
+        const MAX_ATTEMPTS = 5;
+        const LOCK_DURATION_MS = 15 * 60 * 1000; // 15 دقيقة
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
+        let gameState = {
+            attempts: MAX_ATTEMPTS,
+            lockUntil: 0,
+            playerName: ''
+        };
+        try {
+            const raw = localStorage.getItem(STATE_KEY);
+            if (raw) gameState = Object.assign(gameState, JSON.parse(raw));
+        } catch (e) {}
 
-jobs:
-  build-apk:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Init Capacitor Android Wrapper
-        run: |
-          mkdir -p www
-          echo "<h1>${cfg.appName}</h1>" > www/index.html
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "${cfg.appName}" "${cfg.packageName}" --web-dir=www
-          npx cap add android
-          npx cap copy android
-
-      - name: Setup Java JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x ./gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${cfg.packageName.replace(/\./g, '-')}-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-`;
-    }
-
-    // تحميل ملف إلى جهاز المستخدم
-    function downloadFile(filename, content, mime) {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    // محاكاة مراحل التجهيز عند الضغط على "إنشاء وبناء APK"
-    let currentConfig = null;
-    $('buildApkBtn').addEventListener('click', () => {
-      currentConfig = getAppConfig();
-      const modal = $('buildModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      $('buildProgressView').classList.remove('hidden');
-      $('buildSuccessView').classList.add('hidden');
-
-      const steps = [
-        { pct: 22, text: 'التحقق من اسم الحزمة...' },
-        { pct: 48, text: 'تجهيز ملفات المحتوى...' },
-        { pct: 74, text: 'إعداد الأيقونة والموارد...' },
-        { pct: 100, text: 'توليد ملف البناء (GitHub Actions)...' }
-      ];
-
-      let i = 0;
-      $('progressBar').style.width = '10%';
-      $('progressStepText').textContent = steps[0].text;
-
-      const timer = setInterval(() => {
-        if (i < steps.length) {
-          $('progressBar').style.width = steps[i].pct + '%';
-          $('progressStepText').textContent = steps[i].text;
-          i++;
-        } else {
-          clearInterval(timer);
-          setTimeout(() => {
-            $('buildProgressView').classList.add('hidden');
-            $('buildSuccessView').classList.remove('hidden');
-          }, 250);
+        function saveGameState() {
+            try { localStorage.setItem(STATE_KEY, JSON.stringify(gameState)); } catch (e) {}
         }
-      }, 450);
-    });
 
-    $('downloadWorkflowBtn').addEventListener('click', () => {
-      const cfg = currentConfig || getAppConfig();
-      downloadFile('build-workflow.yml', generateWorkflowYaml(cfg), 'text/yaml;charset=utf-8');
-      showToast('تم تحميل build-workflow.yml');
-    });
+        let qConfigs = {};
+        try {
+            const rawCfg = localStorage.getItem(CONFIG_KEY);
+            if (rawCfg) qConfigs = JSON.parse(rawCfg);
+        } catch (e) {}
 
-    $('downloadConfigBtn').addEventListener('click', () => {
-      const cfg = currentConfig || getAppConfig();
-      downloadFile('app-config.json', JSON.stringify(cfg, null, 2), 'application/json;charset=utf-8');
-      showToast('تم تحميل app-config.json');
-    });
+        function saveQConfigs() {
+            try { localStorage.setItem(CONFIG_KEY, JSON.stringify(qConfigs)); } catch (e) {}
+        }
 
-    $('closeBuildModalBtn').addEventListener('click', () => {
-      $('buildModal').classList.add('hidden');
-      $('buildModal').classList.remove('flex');
-    });
-  </script>
+        /* =========================================================
+           2. IndexedDB لتخزين الصور والملفات الصوتية المرفوعة من الجهاز
+           ========================================================= */
+        const DB_NAME = 'RoseMediaDB_v1';
+        const STORE_NAME = 'questionMedia';
+        let mediaDb = null;
+
+        function openMediaDB() {
+            return new Promise((resolve) => {
+                if (!window.indexedDB) return resolve(null);
+                try {
+                    const req = indexedDB.open(DB_NAME, 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) {
+                            db.createObjectStore(STORE_NAME);
+                        }
+                    };
+                    req.onsuccess = (e) => {
+                        mediaDb = e.target.result;
+                        resolve(mediaDb);
+                    };
+                    req.onerror = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        function setMedia(key, value) {
+            return new Promise((resolve) => {
+                if (!mediaDb) return resolve(false);
+                try {
+                    const tx = mediaDb.transaction(STORE_NAME, 'readwrite');
+                    tx.objectStore(STORE_NAME).put(value, key);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch (e) { resolve(false); }
+            });
+        }
+
+        function getMedia(key) {
+            return new Promise((resolve) => {
+                if (!mediaDb) return resolve(null);
+                try {
+                    const tx = mediaDb.transaction(STORE_NAME, 'readonly');
+                    const req = tx.objectStore(STORE_NAME).get(key);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                } catch (e) { resolve(null); }
+            });
+        }
+
+        function deleteMedia(key) {
+            return new Promise((resolve) => {
+                if (!mediaDb) return resolve(false);
+                try {
+                    const tx = mediaDb.transaction(STORE_NAME, 'readwrite');
+                    tx.objectStore(STORE_NAME).delete(key);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch (e) { resolve(false); }
+            });
+        }
+
+        /* =========================================================
+           3. بناء شخصية روز (SVG تفاعلية) و4 فزعات مفاجئة متغيرة
+           ========================================================= */
+        function createRoseSVG(id) {
+            return `
+            <svg viewBox="0 0 300 340" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="sk_${id}" cx="50%" cy="38%" r="58%">
+                        <stop offset="0%" stop-color="#dfd6d3"/>
+                        <stop offset="68%" stop-color="#b5a4a2"/>
+                        <stop offset="100%" stop-color="#584646"/>
+                    </radialGradient>
+                    <radialGradient id="eg_${id}" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#fff"/>
+                        <stop offset="48%" stop-color="#ff2632"/>
+                        <stop offset="100%" stop-color="#000"/>
+                    </radialGradient>
+                </defs>
+                <g class="hair-sway">
+                    <path d="M52,135 C28,195 18,268 42,338 L258,338 C282,268 272,195 248,135 C252,64 206,24 150,24 C94,24 48,64 52,135 Z" fill="#070406"/>
+                </g>
+                <path d="M120,252 L120,302 L68,340 L232,340 L180,302 L180,252 Z" fill="#1c1215"/>
+                <path d="M88,125 C84,185 102,254 150,268 C198,254 216,185 212,125 C210,72 184,52 150,52 C116,52 90,72 88,125 Z"
+                      fill="url(#sk_${id})" stroke="#2a080b" stroke-width="2"/>
+                <g stroke="#860208" stroke-width="1.6" fill="none" opacity="0.68">
+                    <path d="M98,108 L112,122 L106,144"/>
+                    <path d="M202,108 L188,124 L195,148"/>
+                    <path d="M150,62 L146,84 L154,98"/>
+                </g>
+                <g opacity="0.58" fill="#120003">
+                    <path d="M112,160 Q109,192 114,218 Q118,192 119,160 Z"/>
+                    <path d="M186,160 Q190,196 184,224 Q180,196 180,160 Z"/>
+                </g>
+                <g>
+                    <ellipse cx="118" cy="144" rx="23" ry="18" fill="#040001"/>
+                    <g class="rose-pupil">
+                        <circle cx="118" cy="144" r="6.5" fill="url(#eg_${id})"/>
+                        <circle cx="118" cy="144" r="2.2" fill="#fff"/>
+                    </g>
+                    <ellipse class="cursed-eyelid" cx="118" cy="144" rx="24" ry="19" fill="#9b8987"/>
+                </g>
+                <g>
+                    <ellipse cx="182" cy="144" rx="23" ry="18" fill="#040001"/>
+                    <g class="rose-pupil">
+                        <circle cx="182" cy="144" r="6.5" fill="url(#eg_${id})"/>
+                        <circle cx="182" cy="144" r="2.2" fill="#fff"/>
+                    </g>
+                    <ellipse class="cursed-eyelid" cx="182" cy="144" rx="24" ry="19" fill="#9b8987"/>
+                </g>
+                <path d="M144,174 Q150,180 156,174" stroke="#362224" stroke-width="2.2" fill="none"/>
+                <path class="rose-mouth" d="M106,214 Q150,248 194,214 Q150,228 106,214 Z" fill="#090001" stroke="#750006" stroke-width="2.8"/>
+                <path d="M88,118 C72,162 66,216 82,272 C78,220 82,175 102,135 Z" fill="#060305"/>
+                <path d="M212,118 C228,162 234,216 218,272 C222,220 218,175 198,135 Z" fill="#060305"/>
+                <g transform="translate(202, 74) rotate(18)">
+                    <circle cx="0" cy="0" r="18" fill="#180205"/>
+                    <path d="M-14,-4 Q0,-20 14,-4 Q20,12 0,16 Q-20,12 -14,-4 Z" fill="#3a0309"/>
+                    <path d="M-9,-3 Q0,-13 9,-3 Q13,8 0,10 Q-13,8 -9,-3 Z" fill="#6b040f"/>
+                </g>
+                <ellipse class="petal-fall" cx="204" cy="96" rx="5" ry="9" fill="#5e030c"/>
+            </svg>`;
+        }
+
+        document.querySelectorAll('[data-rose-slot]').forEach((el, idx) => {
+            el.innerHTML = createRoseSVG('r' + idx);
+        });
+
+        const JUMPSCARES = [
+            {
+                sound: 'banshee',
+                svg: `<svg viewBox="0 0 300 300" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="300" height="300" fill="#180002"/>
+                    <ellipse cx="150" cy="150" rx="108" ry="126" fill="#d4c6c4" stroke="#500004" stroke-width="6"/>
+                    <circle cx="106" cy="116" r="28" fill="#000"/><circle cx="106" cy="116" r="10" fill="#ff1a24"/>
+                    <circle cx="194" cy="116" r="28" fill="#000"/><circle cx="194" cy="116" r="10" fill="#ff1a24"/>
+                    <path d="M74,176 Q150,268 226,176 Q150,206 74,176 Z" fill="#090001" stroke="#900008" stroke-width="6"/>
+                    <path d="M96,184 L108,214 L120,188 L134,220 L150,190 L166,220 L180,188 L192,214 L204,184" fill="#eee"/>
+                </svg>`
+            },
+            {
+                sound: 'voidRoar',
+                svg: `<svg viewBox="0 0 300 300" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="300" height="300" fill="#000"/>
+                    <path d="M22,290 L70,120 L108,195 L150,30 L192,195 L230,120 L278,290 Z" fill="#0a0a0d"/>
+                    <ellipse cx="112" cy="140" rx="15" ry="9" fill="#fff"/>
+                    <ellipse cx="188" cy="140" rx="15" ry="9" fill="#fff"/>
+                    <path d="M70,194 Q150,266 230,194 Q150,224 70,194 Z" fill="#fff"/>
+                </svg>`
+            },
+            {
+                sound: 'dollShriek',
+                svg: `<svg viewBox="0 0 300 300" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="300" height="300" fill="#10060a"/>
+                    <circle cx="150" cy="150" r="108" fill="#e2d8d4"/>
+                    <path d="M92,64 L132,124 L112,170 L165,248" stroke="#1a080a" stroke-width="6" fill="none"/>
+                    <path d="M104,200 Q150,208 196,200" stroke="#150000" stroke-width="8" fill="none"/>
+                    <path d="M118,190 L118,214 M136,192 L136,216 M154,192 L154,216 M172,190 L172,214" stroke="#150000" stroke-width="4"/>
+                    <ellipse cx="105" cy="130" rx="14" ry="8" fill="#18080a"/>
+                    <ellipse cx="195" cy="130" rx="14" ry="8" fill="#18080a"/>
+                </svg>`
+            },
+            {
+                sound: 'staticScream',
+                svg: `<svg viewBox="0 0 300 300" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="300" height="300" fill="#040508"/>
+                    <path d="M150,24 C84,24 62,92 68,166 L90,280 L210,280 L232,166 C238,92 216,24 150,24 Z" fill="#1b1f26"/>
+                    <ellipse cx="110" cy="118" rx="18" ry="34" fill="#000"/>
+                    <ellipse cx="190" cy="118" rx="18" ry="34" fill="#000"/>
+                    <circle cx="110" cy="126" r="5" fill="#fff"/><circle cx="190" cy="126" r="5" fill="#fff"/>
+                    <path d="M108,176 C118,248 182,248 192,176 C168,208 132,208 108,176 Z" fill="#000" stroke="#850006" stroke-width="4"/>
+                </svg>`
+            }
+        ];
+        let lastJumpscareIdx = -1;
+
+        /* =========================================================
+           4. الـ 20 سؤالاً: (1-10 قصة رعب متسلسلة | 11-20 أسئلة باسم اللاعب)
+           ========================================================= */
+        const QUESTIONS = [
+            // --- أول 10 أسئلة: قصة رعب متسلسلة ومترابطة ---
+            { text: "في ليلة مطيرة قبل سبع سنوات، وقف رجل أمام هذه البوابة الحديدية وسمع طرقاً من الداخل... فماذا فعلت لو كنت مكانه؟", anim: "anim-breath", synth: "deep", choices: [
+                { text: "أبتعد فوراً وأعود للمنزل", anger: -4, reply: "قرار حكيم... لكنه لم يفعله." },
+                { text: "أقترب لأنظر من بين القضبان", anger: 12, reply: "الفضول دائماً يفتح أبواب الموت." },
+                { text: "أدفع البوابة وأدخل!", anger: 24, reply: "أنت مثله تماماً... لا تتعلم من الخوف." }
+            ]},
+            { text: "دفع الرجل البوابة الصدئة فانفتحت وحدها بصرير يشبه صرخة... وكانت هناك وردة سوداء ملقاة على الأرض.", anim: "anim-tilt", synth: "eerie", choices: [
+                { text: "أتركها في مكانها ولا ألمسها", anger: -5, reply: "جيد... الأشياء الميتة لا تُلمَس." },
+                { text: "ألتقطها بدافع الفضول", anger: 14, reply: "الوردة تختار صاحبها القادم." },
+                { text: "أدوس عليها وأكمل طريقي", anger: 25, reply: "لا تدس على قلبي!" }
+            ]},
+            { text: "حين خطا خطوته الأولى داخل الزقاق، أُغلقت البوابة خلفه بقوة... ورأى آثار أقدام صغيرة مبللة بالوحل.", anim: "anim-float", synth: "tense", choices: [
+                { text: "أهدأ وأحاول فهم الطريق", anger: -4, reply: "الهدوء يؤجل النهاية فقط." },
+                { text: "أتبع آثار الأقدام بهدوء", anger: 11, reply: "كانت تقوده نحوي." },
+                { text: "أصرخ وأضرب البوابة", anger: 22, reply: "لا أحد في هذا الزقاق سيسمعك!" }
+            ]},
+            { text: "تبع الآثار حتى وصل إلى باب خشبي مكسور، وكان هناك صوت طفلة تهمس خلفه: لا تفتح الباب...", anim: "anim-pulse", synth: "deep", choices: [
+                { text: "أحترم التحذير وأتراجع", anger: -5, reply: "أحسنت... الهمس كان لي." },
+                { text: "أسأل من خلف الباب", anger: 12, reply: "السؤال يجلب الجواب المخيف." },
+                { text: "أحطم الباب وأدخل!", anger: 26, reply: "أنت لا تفهم معنى التحذير!" }
+            ]},
+            { text: "لم يسمع النصيحة وفتح الباب... فوجد غرفة باردة فيها مرآة واحدة مشروخة تطل على الظلام.", anim: "anim-glitch", synth: "eerie", choices: [
+                { text: "أغضّ بصري عن المرآة", anger: -4, reply: "المرآة لا ترحم من ينظر طويلاً." },
+                { text: "أنظر إليها لثانية فقط", anger: 12, reply: "ثانية واحدة تكفي لتراني." },
+                { text: "أقترب منها وأحدق في عينيها", anger: 24, reply: "ها أنت تقترب من نفس الفخ!" }
+            ]},
+            { text: "في المرآة، لم يرَ وجهه... بل رأى وجهي وأنا أبتسم له من خلف كتفه مباشرة.", anim: "anim-zoom", synth: "dread", choices: [
+                { text: "أشعر بقشعريرة رهيبة", anger: -5, reply: "أحب حين تدرك الحقيقة." },
+                { text: "ألتفت خلفي بسرعة", anger: 14, reply: "لم يجد أحداً... لأنني صرت أمامه!" },
+                { text: "أحطم المرآة!", anger: 26, reply: "تحطيم المرآة يُخرجني منها!" }
+         ]},
+            { text: "انطفأ الفانوس الوحيد في الغرفة، وصارت الغرفة تفوح برائحة الورد الذابل والتراب المبتل.", anim: "anim-shake", synth: "panic", choices: [
+                { text: "أبقى ساكناً في مكاني", anger: -4, reply: "السكون يجعلني أسمع قلبك." },
+                { text: "أتحسس الجدران بحثاً عن مخرج", anger: 11, reply: "الجدران هنا تتحرك." },
+                { text: "أركض بعشوائية في الظلام", anger: 24, reply: "الركض يقرّبك مني أكثر!" }
+            ]},
+            { text: "ثم أضيئت شمعة واحدة على الطاولة... ووجد عليها دفتراً مفتوحاً مكتوباً فيه اسم آخر زائر بالدم.", anim: "anim-spin", synth: "tense", choices: [
+                { text: "لا أقرأ الدفتر وأغلق عيني", anger: -5, reply: "الجهل أحياناً ينقذ الروح." },
+                { text: "أقرأ الصفحة الأولى فقط", anger: 12, reply: "كل سطر يكتب مصيرك." },
+                { text: "أمزق صفحات الدفتر!", anger: 26, reply: "اسمك مكتوب في الصفحة الأخيرة!" }
+            ]},
+            { text: "أدرك الرجل أخيراً أن البوابة لا تفتح إلا حين يدخل ضحية جديدة تأخذ مكانه في هذا الزقاق.", anim: "anim-pulse", synth: "dread", choices: [
+                { text: "مسكين... لقد حُبس طويلاً", anger: -5, reply: "والآن حان دور غيره." },
+                { text: "مستحيل أن أكون الضحية", anger: 12, reply: "الكل يقول نفس الجملة." },
+                { text: "سأهرب وأترككم كلكم!", anger: 25, reply: "الهروب انتهى منذ دخلت." }
+            ]},
+            { text: "واليوم... اختفى ذلك الرجل، وتوقفت الآثار أمام شاشتك أنت! هل عرفت من هو الزائر الجديد؟", anim: "anim-zoom", synth: "panic", choices: [
+                { text: "أظن أنني فهمت... يا روز", anger: -5, reply: "ذكي... والآن نبدأ بك أنت." },
+                { text: "إنها مجرد قصة مخيفة", anger: 12, reply: "ليست قصة حين يُذكر اسمك." },
+                { text: "كفى كذباً يا روز!", anger: 26, reply: "الآن سنعرف إن كنت تكذب!" }
+            ]},
+
+            // --- ثاني 10 أسئلة: أسئلة مرعبة ومباشرة يذكر فيها اسم اللاعب ---
+            { text: "هل يا {NAME} تحب أكل الفئران الميتة؟", anim: "anim-tilt", synth: "eerie", choices: [
+                { text: "لا يا روز، هذا مقزز جداً!", anger: -4, reply: "إذاً لا تنظر في طبقك الليلة." },
+                { text: "أشعر بالغثيان من سؤالك", anger: 10, reply: "الرائحة لم تصل إليك بعد." },
+                { text: "توقفي عن هذه الأسئلة التافهة!", anger: 24, reply: "سأريك ما هو التافه يا {NAME}!" }
+            ]},
+            { text: "هل تسمع يا {NAME} همساً يأتي من خلف سريرك حين تنام؟", anim: "anim-float", synth: "deep", choices: [
+                { text: "أحياناً أشعر بالخوف في الليل", anger: -5, reply: "ذلك الهمس يكون لي." },
+                { text: "لا أسمع شيئاً", anger: 10, reply: "ربما لأنك لا تصغي جيداً." },
+                { text: "لا يوجد شيء في غرفتي!", anger: 24, reply: "تأكد تحت السرير قبل النوم!" }
+            ]},
+            { text: "لو دخلتَ غرفتك يا {NAME} ووجدتَ دمية تبتسم لك... هل تكسرها أم تبقيها؟", anim: "anim-glitch", synth: "tense", choices: [
+                { text: "أخرج من الغرفة وأتركها", anger: -5, reply: "أحسنت... لا تُغضبها." },
+                { text: "أخبيها داخل الخزانة", anger: 12, reply: "الخزانة تفتح نفسها ليلاً." },
+                { text: "أحطمها وأرميها!", anger: 26, reply: "ستجدها على وسادتك غداً!" }
+            ]},
+            { text: "أخبرني بصراحة يا {NAME}... هل تشعر أنني أقرب إلى شاشتك الآن مما كنت قبل قليل؟", anim: "anim-zoom", synth: "dread", choices: [
+                { text: "نعم، عيناك تخيفانني", anger: -5, reply: "الاعتراف بالخوف يهدئني قليلاً." },
+                { text: "مجرد تأثير بصري", anger: 12, reply: "اقترب أكثر وستتأكد." },
+                { text: "أنتِ لا تخيفينني يا روز!", anger: 26, reply: "سأمحو ابتسامتك فوراً!" }
+            ]},
+            { text: "ماذا تفعل يا {NAME} لو استيقظت الساعة الثالثة فجراً ووجدت اسمك مكتوباً على المرآة؟", anim: "anim-spin", synth: "eerie", choices: [
+                { text: "أغادر المكان وأبتعد", anger: -4, reply: "لكني أعرف أين تذهب." },
+                { text: "أمسح الاسم بسرعة", anger: 12, reply: "المسح يجعل الدم أوضح." },
+                { text: "أظن أن أحدهم يمزح", anger: 24, reply: "الموتى لا يعرفون المزاح!" }
+            ]},
+            { text: "هل تعترف يا {NAME} أن قلبك بدأ يدق بسرعة وأنت تقرأ هذه الكلمات؟", anim: "anim-pulse", synth: "panic", choices: [
+                { text: "نعم، نبضي متسارع", anger: -5, reply: "صوت قلبك جميل يا {NAME}." },
+                { text: "ربما قليلاً فقط", anger: 10, reply: "أسمعه أوضح مما تظن." },
+                { text: "لست خائفاً أبداً!", anger: 25, reply: "سأزيد السرعة حتى تصرخ!" }
+            ]},
+            { text: "لو طُرق باب غرفتك الآن ثلاث مرات يا {NAME}... هل ستفتحه؟", anim: "anim-shake", synth: "dread", choices: [
+                { text: "لا، لن أفتحه أبداً", anger: -5, reply: "جيد... لأنني قد أدخل بدونه." },
+                { text: "أسأل من الطارق أولاً", anger: 12, reply: "لن يرد عليك صوت بشري." },
+                { text: "أفتحه بدون تردد!", anger: 26, reply: "سأراك خلف الباب!" }
+            ]},
+            { text: "هل ستنام الليلة في الظلام يا {NAME}... أم ستترك الضوء مشتعلاً؟", anim: "anim-breath", synth: "deep", choices: [
+                { text: "سأترك الضوء مشتعلاً", anger: -4, reply: "الضوء لا يخفيني تماماً." },
+                { text: "أنام في الظلام كالمعتاد", anger: 10, reply: "أحب الظلام... يسهل الاقتراب." },
+                { text: "أطفئه عمداً لأتحداك!", anger: 26, reply: "التحدي هو نهايتك!" }
+            ]},
+            { text: "هذه اللحظة الأخيرة يا {NAME}... هل تطلب من روز أن تسامحك وتتركك ترحل؟", anim: "anim-tilt", synth: "tense", choices: [
+                { text: "نعم، أرجوكِ اتركيني بسلام", anger: -6, reply: "لطفك يبرد غضبي قليلاً." },
+                { text: "أتمنى أن تنتهي اللعبة بخير", anger: 8, reply: "النهاية بيدي أنا وحدي." },
+                { text: "لا أطلب منكِ شيئاً!", anger: 28, reply: "إذاً لا ترحلي بعيداً... ابقَ معي!" }
+            ]},
+            { text: "السؤال الأخير يا {NAME}... هل ستعود إلى منطقة روز مرة أخرى؟", anim: "anim-zoom", synth: "panic", choices: [
+                { text: "نعم، سأعود بحذر", anger: -5, reply: "سأنتظرك عند البوابة نفسها." },
+                { text: "ربما... لا أعدك", anger: 10, reply: "الشك سيجلبك إليّ مجدداً." },
+                { text: "أبداً! لن أعود!", anger: 26, reply: "أنا من سيزورك إذاً يا {NAME}!" }
+            ]}
+        ];
+
+        /* =========================================================
+           5. متغيرات الحالة وربط العناصر
+           ========================================================= */
+        const $ = id => document.getElementById(id);
+        const screens = {
+            start: $('startScreen'),
+            intro: $('introScreen'),
+            game: $('gameScreen'),
+            end: $('endScreen'),
+            lock: $('lockScreen')
+        };
+
+        let qIdx = 0;
+        let anger = 0;
+        let activeGame = false;
+        let timerId = null;
+        let typeId = null;
+        let lockIntervalId = null;
+        let timeLeft = 15;
+        let audioCtx = null;
+        let droneOsc1 = null;
+        let droneOsc2 = null;
+        let droneGain = null;
+        let customAudioEl = null;
+        let currentObjectUrls = [];
+
+        function clearObjectUrls() {
+            currentObjectUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+            currentObjectUrls = [];
+        }
+
+        function formatName(text) {
+            const nm = (gameState.playerName || 'اللاعب').trim();
+            return text.replace(/\{NAME\}/g, nm);
+        }
+
+        function showScreen(name) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[name].classList.add('active');
+        }
+
+        function updateAttemptsUI() {
+            $('attemptsBadge').textContent = `المحاولات: ${gameState.attempts} / ${MAX_ATTEMPTS}`;
+        }
+
+        /* =========================================================
+           6. نظام قفل الـ 15 دقيقة
+           ========================================================= */
+        function checkLockStatus() {
+            clearInterval(lockIntervalId);
+            const now = Date.now();
+            if (gameState.lockUntil && gameState.lockUntil > now) {
+                showScreen('lock');
+                const tick = () => {
+                    const rem = Math.max(0, Math.ceil((gameState.lockUntil - Date.now()) / 1000));
+                    const mins = String(Math.floor(rem / 60)).padStart(2, '0');
+                    const secs = String(rem % 60).padStart(2, '0');
+                    $('lockTimer').textContent = `${mins}:${secs}`;
+                    if (rem <= 0) {
+                        clearInterval(lockIntervalId);
+                        gameState.attempts = MAX_ATTEMPTS;
+                        gameState.lockUntil = 0;
+                        saveGameState();
+                        updateAttemptsUI();
+                        showScreen('start');
+                    }
+                };
+                tick();
+                lockIntervalId = setInterval(tick, 1000);
+                return true;
+            }
+            if (gameState.lockUntil && gameState.lockUntil <= now) {
+                gameState.attempts = MAX_ATTEMPTS;
+                gameState.lockUntil = 0;
+                saveGameState();
+            }
+            updateAttemptsUI();
+            return false;
+        }
+
+        /* =========================================================
+           7. المطر المتحرك الخفيف + Parallax وتتبع العينين
+           ========================================================= */
+        const rainCanvas = $('rainCanvas');
+        const rctx = rainCanvas.getContext('2d');
+        let drops = [];
+
+        function resizeRain() {
+            rainCanvas.width = window.innerWidth;
+            rainCanvas.height = window.innerHeight;
+            const count = Math.min(85, Math.max(36, Math.floor(window.innerWidth / 15)));
+            drops = Array.from({ length: count }, () => ({
+                x: Math.random() * rainCanvas.width,
+                y: Math.random() * rainCanvas.height,
+                len: 14 + Math.random() * 18,
+                speed: 7 + Math.random() * 7
+            }));
+        }
+        window.addEventListener('resize', resizeRain);
+        resizeRain();
+
+        function drawRain() {
+            rctx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+            rctx.strokeStyle = anger >= 60 ? 'rgba(220, 70, 80, 0.34)' : 'rgba(180, 195, 220, 0.24)';
+            rctx.lineWidth = 1.2;
+            rctx.beginPath();
+            for (let i = 0; i < drops.length; i++) {
+                const d = drops[i];
+                rctx.moveTo(d.x, d.y);
+                rctx.lineTo(d.x - 2, d.y + d.len);
+                d.y += d.speed;
+                d.x -= 1;
+                if (d.y > rainCanvas.height) {
+                    d.y = -20;
+                    d.x = Math.random() * (rainCanvas.width + 40);
+                }
+            }
+            rctx.stroke();
+            requestAnimationFrame(drawRain);
+        }
+        requestAnimationFrame(drawRain);
+
+        function trackPointer(cx, cy) {
+            const nx = (cx / window.innerWidth) - 0.5;
+            const ny = (cy / window.innerHeight) - 0.5;
+            $('parallaxLayer').style.transform = `translate3d(${(-nx * 18).toFixed(1)}px, ${(-ny * 10).toFixed(1)}px, 0)`;
+            const px = Math.max(-8, Math.min(8, nx * 18));
+            const py = Math.max(-5, Math.min(5, ny * 12));
+            document.querySelectorAll('.rose-pupil').forEach(p => {
+                p.setAttribute('transform', `translate(${px.toFixed(1)}, ${py.toFixed(1)})`);
+            });
+        }
+        window.addEventListener('mousemove', e => trackPointer(e.clientX, e.clientY), { passive: true });
+        window.addEventListener('touchmove', e => {
+            if (e.touches && e.touches[0]) trackPointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        /* =========================================================
+           8. الصوت التوليدي (Web Audio API) + الملفات الصوتية المرفوعة + النطق
+           ========================================================= */
+        function ensureAudio() {
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+        }
+
+        function stopCustomAudio() {
+            if (customAudioEl) {
+                try {
+                    customAudioEl.pause();
+                    customAudioEl.src = '';
+                } catch (e) {}
+                customAudioEl = null;
+            }
+        }
+
+        function startAmbientSynth(type) {
+            ensureAudio();
+            if (!audioCtx) return;
+            const presets = {
+                deep: [44, 49, 130],
+                tense: [58, 65, 190],
+                eerie: [76, 81, 280],
+                dread: [38, 43, 110],
+                panic: [84, 92, 340]
+            };
+            const [f1, f2, lp] = presets[type] || presets.deep;
+            try {
+                if (!droneOsc1) {
+                    droneOsc1 = audioCtx.createOscillator();
+                    droneOsc2 = audioCtx.createOscillator();
+                    droneOsc1.type = 'sawtooth';
+                    droneOsc2.type = 'triangle';
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = lp;
+                    droneGain = audioCtx.createGain();
+                    droneGain.gain.value = 0.045;
+                    droneOsc1.connect(filter);
+                    droneOsc2.connect(filter);
+                    filter.connect(droneGain);
+                    droneGain.connect(audioCtx.destination);
+                    droneOsc1.start();
+                    droneOsc2.start();
+                }
+                const now = audioCtx.currentTime;
+                droneOsc1.frequency.exponentialRampToValueAtTime(f1, now + 0.45);
+                droneOsc2.frequency.exponentialRampToValueAtTime(f2, now + 0.45);
+            } catch (e) {}
+        }
+
+        function playJumpscareAudio(type) {
+            ensureAudio();
+            if (!audioCtx) return;
+            try {
+                const now = audioCtx.currentTime;
+                const sets = {
+                    banshee: [520, 880, 1460],
+                    staticScream: [320, 610, 1120],
+                    dollShriek: [740, 1180, 1790],
+                    voidRoar: [110, 165, 240]
+                };
+                (sets[type] || sets.banshee).forEach((f, i) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = i % 2 === 0 ? 'sawtooth' : 'square';
+                    o.frequency.setValueAtTime(f, now);
+                    o.frequency.exponentialRampToValueAtTime(f * 1.6, now + 0.28);
+                    o.frequency.exponentialRampToValueAtTime(130, now + 1.45);
+                    g.gain.setValueAtTime(0.22, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.start(now);
+                    o.stop(now + 1.52);
+                });
+            } catch (e) {}
+        }
+
+function speakArabic(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'ar-SA';
+                u.pitch = Math.max(0.45, 0.78 - (anger / 100) * 0.22);
+                u.rate = 0.88;
+                const vs = window.speechSynthesis.getVoices();
+                const female = vs.find(v => v.lang.toLowerCase().includes('ar') && /female|woman|salma|laila|hoda|zariyah|fatima|amina/i.test(v.name));
+                const anyAr = vs.find(v => v.lang.toLowerCase().includes('ar'));
+                if (female) u.voice = female;
+                else if (anyAr) u.voice = anyAr;
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        /* =========================================================
+           9. تطبيق تخصيصات كل سؤال من لوحة التحكم السرية
+           ========================================================= */
+        async function applyQuestionMedia(idx) {
+            clearObjectUrls();
+            stopCustomAudio();
+
+            const cfg = qConfigs[idx] || {};
+            const q = QUESTIONS[idx];
+
+            // 1. صورة روز
+            const roseEl = $('roseBody');
+            const customRoseBlob = await getMedia(`rose_img_${idx}`);
+            if (customRoseBlob) {
+                const url = URL.createObjectURL(customRoseBlob);
+                currentObjectUrls.push(url);
+                roseEl.innerHTML = `<img src="${url}" alt="روز" class="rose-custom-img">`;
+            } else {
+                roseEl.innerHTML = createRoseSVG('q_' + idx);
+            }
+
+            // 2. حركة روز
+            const animClass = cfg.anim || q.anim || 'anim-breath';
+            roseEl.className = `rose-body ${animClass}`;
+
+            // 3. صورة الخلفية
+            const bgLayer = $('customBgLayer');
+            const customBgBlob = await getMedia(`bg_img_${idx}`);
+            if (customBgBlob) {
+                const url = URL.createObjectURL(customBgBlob);
+                currentObjectUrls.push(url);
+                bgLayer.style.backgroundImage = `url('${url}')`;
+                bgLayer.classList.add('active');
+            } else {
+                bgLayer.style.backgroundImage = 'none';
+                bgLayer.classList.remove('active');
+            }
+
+            // 4. الصوت / الموسيقى
+            const customAudioBlob = await getMedia(`audio_${idx}`);
+            if (customAudioBlob) {
+                const url = URL.createObjectURL(customAudioBlob);
+                currentObjectUrls.push(url);
+                customAudioEl = new Audio(url);
+                customAudioEl.loop = true;
+                customAudioEl.volume = 0.7;
+                customAudioEl.play().catch(() => {});
+            } else {
+                startAmbientSynth(cfg.synth || q.synth || 'deep');
+            }
+        }
+
+        /* =========================================================
+           10. منطق اللعب والترحيب والنهايات
+           ========================================================= */
+        function updateAngerUI() {
+            anger = Math.max(0, Math.min(100, anger));
+            $('angerFill').style.transform = `scaleX(${anger / 100})`;
+            $('angerPct').textContent = `${anger}%`;
+            $('bloodPulseOverlay').style.opacity = Math.min(0.82, Math.max(0, (anger - 25) / 100)).toFixed(2);
+            $('rgbGlitch').classList.toggle('active', anger > 50 && activeGame);
+
+            document.body.classList.remove('shake-light', 'shake-heavy');
+            if (activeGame && anger >= 75) document.body.classList.add('shake-heavy');
+            else if (activeGame && anger >= 45) document.body.classList.add('shake-light');
+        }
+
+        function typeText(el, text, done) {
+            clearInterval(typeId);
+            let i = 0;
+            el.textContent = '';
+            typeId = setInterval(() => {
+                el.textContent = text.slice(0, ++i);
+                if (i >= text.length) {
+                    clearInterval(typeId);
+                    if (done) done();
+                }
+            }, 26);
+        }
+
+        function startTimer() {
+            clearInterval(timerId);
+            timeLeft = 15;
+            $('timerNum').textContent = timeLeft;
+            $('timerPill').classList.remove('urgent');
+            timerId = setInterval(() => {
+                if (!activeGame) return clearInterval(timerId);
+                timeLeft--;
+                $('timerNum').textContent = Math.max(0, timeLeft);
+                if (timeLeft <= 5) $('timerPill').classList.add('urgent');
+                if (timeLeft <= 0) {
+                    clearInterval(timerId);
+                    handleChoice(18, 'تجاهلتني؟ لن يمر صمتك بسلام!');
+                }
+            }, 1000);
+        }
+
+        async function renderQuestion(idx) {
+            const q = QUESTIONS[idx];
+            if (!q) return showWinEnding();
+
+            $('qCounter').textContent = `السؤال ${idx + 1} / 20`;
+            $('replyWhisper').textContent = '';
+            $('choicesBox').innerHTML = '';
+
+            await applyQuestionMedia(idx);
+
+            const qText = formatName(q.text);
+            q.choices.forEach(ch => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'choice-btn';
+                btn.textContent = formatName(ch.text);
+                btn.disabled = true;
+                btn.addEventListener('click', () => handleChoice(ch.anger, formatName(ch.reply)));
+                $('choicesBox').appendChild(btn);
+            });
+
+            speakArabic(qText);
+            typeText($('dialogueText'), qText, () => {
+                document.querySelectorAll('.choice-btn').forEach(b => b.disabled = false);
+                startTimer();
+            });
+        }
+
+        function handleChoice(delta, replyText) {
+            if (!activeGame) return;
+            clearInterval(timerId);
+            document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+            anger = Math.max(0, Math.min(100, anger + delta));
+            updateAngerUI();
+
+            const bf = $('badgeFx');
+            bf.textContent = delta > 0 ? `+${delta}%` : `${delta}%`;
+            bf.className = 'badge-fx ' + (delta > 0 ? 'bad' : 'good');
+            void bf.offsetWidth;
+
+            $('replyWhisper').textContent = replyText;
+            speakArabic(replyText);
+
+            if (anger >= 100) {
+                triggerLossJumpscare();
+                return;
+            }
+
+            setTimeout(() => {
+                qIdx++;
+                if (qIdx >= QUESTIONS.length) showWinEnding();
+                else renderQuestion(qIdx);
+            }, 1100);
+        }
+
+        function triggerLossJumpscare() {
+            activeGame = false;
+            clearInterval(timerId);
+            clearInterval(typeId);
+            stopCustomAudio();
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+            if (navigator.vibrate) {
+                try { navigator.vibrate([180, 70, 260, 70, 320]); } catch (e) {}
+            }
+
+            let nextIdx;
+            do {
+                nextIdx = Math.floor(Math.random() * JUMPSCARES.length);
+            } while (nextIdx === lastJumpscareIdx && JUMPSCARES.length > 1);
+            lastJumpscareIdx = nextIdx;
+
+            const scare = JUMPSCARES[nextIdx];
+            $('jsActor').innerHTML = scare.svg;
+            $('jumpscareOverlay').classList.add('active');
+            playJumpscareAudio(scare.sound);
+          
+            // إنقاص محاولة
+          gameState.attempts = Math.max(0, gameState.attempts - 1);
+            if (gameState.attempts <= 0) {
+                gameState.lockUntil = Date.now() + LOCK_DURATION_MS;
+            }
+            saveGameState();
+            updateAttemptsUI();
+
+            setTimeout(() => {
+                $('jumpscareOverlay').classList.remove('active');
+                $('rgbGlitch').classList.remove('active');
+                document.body.classList.remove('shake-light', 'shake-heavy');
+
+                if (gameState.attempts <= 0) {
+                    checkLockStatus();
+                } else {
+                    $('endingBadge').textContent = 'خسارة المحاولة';
+                    $('endingTitle').textContent = 'أغضبتَ روز!';
+                    $('endingDesc').textContent = `وصل غضب روز إلى 100% يا ${gameState.playerName}. تبقى لك ${gameState.attempts} من ${MAX_ATTEMPTS} محاولات.`;
+                    $('endingTeaser').textContent = 'إذا استنفدت كل محاولاتك ستُقفل اللعبة لمدة 15 دقيقة.';
+                    showScreen('end');
+                }
+            }, 2000);
+        }
+
+        function showWinEnding() {
+            activeGame = false;
+            clearInterval(timerId);
+            clearInterval(typeId);
+            stopCustomAudio();
+            $('rgbGlitch').classList.remove('active');
+            document.body.classList.remove('shake-light', 'shake-heavy');
+
+          
+                if (gameState.attempts <= 0) {
+                    checkLockStatus();
+                } else {
+                    $('endingBadge').textContent = 'خسارة المحاولة';
+                    $('endingTitle').textContent = 'أغضبتَ روز!';
+                    $('endingDesc').textContent = `وصل غضب روز إلى 100% يا ${gameState.playerName}. تبقى لك ${gameState.attempts} من ${MAX_ATTEMPTS} محاولات.`;
+                    $('endingTeaser').textContent = 'إذا استنفدت كل محاولاتك ستُقفل اللعبة لمدة 15 دقيقة.';
+                    showScreen('end');
+                }
+            }, 2000);
+        }
+
+        function showWinEnding() {
+            activeGame = false;
+            clearInterval(timerId);
+            clearInterval(typeId);
+            stopCustomAudio();
+            $('rgbGlitch').classList.remove('active');
+            document.body.classList.remove('shake-light', 'shake-heavy');
+
+            $('endingBadge').textContent = 'نجوتَ من منطقة روز';
+            $('endingTitle').textContent = `أحسنت يا ${gameState.playerName}`;
+            $('endingDesc').textContent = `أكملتَ جميع الأسئلة الـ 20 وغضب روز توقف عند ${anger}%.`;
+            $('endingTeaser').textContent = 'لا تبتعد كثيراً... روز ما زالت تذكر اسمك.';
+            showScreen('end');
+        }
+
+        function beginIntroAndGame() {
+            if (checkLockStatus()) return;
+            ensureAudio();
+            qIdx = 0;
+            anger = 0;
+            updateAngerUI();
+            showScreen('intro');
+
+            const welcome = 'أنت الآن في منطقة روز... لا تجعل روز تغضب.';
+            speakArabic(welcome);
+            typeText($('introText'), welcome, () => {
+                setTimeout(() => {
+                    activeGame = true;
+                    showScreen('game');
+                    renderQuestion(0);
+                }, 1300);
+            });
+        }
+
+        $('startBtn').addEventListener('click', () => {
+            if (checkLockStatus()) return;
+            const nameVal = $('playerNameInput').value.trim();
+            if (!nameVal) {
+                $('nameError').textContent = 'الرجاء كتابة اسمك أولاً قبل الدخول.';
+                return;
+            }
+            $('nameError').textContent = '';
+            gameState.playerName = nameVal;
+            saveGameState();
+            beginIntroAndGame();
+        });
+
+        $('retryBtn').addEventListener('click', () => {
+            if (checkLockStatus()) return;
+            beginIntroAndGame();
+        });
+
+        /* =========================================================
+           11. لوحة التحكم السرية (3 ضغطات متتالية + كلمة المرور 1@2#3$)
+           ========================================================= */
+        let secretClicks = 0;
+        let secretTimer = null;
+
+        $('qCounter').addEventListener('click', () => {
+            secretClicks++;
+            clearTimeout(secretTimer);
+            secretTimer = setTimeout(() => { secretClicks = 0; }, 900);
+            if (secretClicks >= 3) {
+                secretClicks = 0;
+                $('pwdInput').value = '';
+                $('pwdError').textContent = '';
+                $('pwdModal').classList.add('active');
+                setTimeout(() => $('pwdInput').focus(), 100);
+            }
+        });
+
+        $('pwdCancelBtn').addEventListener('click', () => {
+            $('pwdModal').classList.remove('active');
+        });
+
+        $('pwdSubmitBtn').addEventListener('click', () => {
+            if ($('pwdInput').value === ADMIN_PWD) {
+                $('pwdModal').classList.remove('active');
+                openAdminPanel();
+            } else {
+                $('pwdError').textContent = 'كلمة المرور غير صحيحة!';
+            }
+        });
+
+        // تعبئة قائمة الأسئلة 1 إلى 20
+        const adminQSelect = $('adminQSelect');
+        for (let i = 0; i < 20; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `السؤال ${i + 1}`;
+            adminQSelect.appendChild(opt);
+        }
+
+        async function loadAdminFieldsForQ(idx) {
+            const cfg = qConfigs[idx] || {};
+            const q = QUESTIONS[idx];
+            $('adminSynthType').value = cfg.synth || q.synth || 'deep';
+            $('adminAnimType').value = cfg.anim || q.anim || 'anim-breath';
+            $('adminRoseImg').value = '';
+            $('adminBgImg').value = '';
+            $('adminAudioFile').value = '';
+            $('saveToast').textContent = '';
+
+            $('roseImgStatus').textContent = (await getMedia(`rose_img_${idx}`)) ? '✓ توجد صورة مخصصة محفوظة' : 'الافتراضية (SVG)';
+            $('bgImgStatus').textContent = (await getMedia(`bg_img_${idx}`)) ? '✓ توجد خلفية مخصصة محفوظة' : 'الخلفية الافتراضية';
+            $('audioFileStatus').textContent = (await getMedia(`audio_${idx}`)) ? '✓ يوجد ملف صوت مخصص محفوظ' : 'موسيقى مولّدة تلقائياً';
+        }
+
+        function openAdminPanel() {
+            $('adminQSelect').value = qIdx;
+            loadAdminFieldsForQ(qIdx);
+            $('adminModal').classList.add('active');
+        }
+
+        adminQSelect.addEventListener('change', (e) => {
+            loadAdminFieldsForQ(Number(e.target.value));
+        });
+
+        $('adminSaveBtn').addEventListener('click', async () => {
+            const idx = Number(adminQSelect.value);
+            qConfigs[idx] = {
+                synth: $('adminSynthType').value,
+                anim: $('adminAnimType').value
+            };
+            saveQConfigs();
+
+            const roseFile = $('adminRoseImg').files[0];
+            const bgFile = $('adminBgImg').files[0];
+            const audioFile = $('adminAudioFile').files[0];
+
+            if (roseFile) await setMedia(`rose_img_${idx}`, roseFile);
+            if (bgFile) await setMedia(`bg_img_${idx}`, bgFile);
+            if (audioFile) await setMedia(`audio_${idx}`, audioFile);
+
+            await loadAdminFieldsForQ(idx);
+            $('saveToast').textContent = 'تم الحفظ بنجاح!';
+
+            if (activeGame && idx === qIdx) {
+                await applyQuestionMedia(idx);
+            }
+        });
+
+        $('adminResetQBtn').addEventListener('click', async () => {
+            const idx = Number(adminQSelect.value);
+            delete qConfigs[idx];
+            saveQConfigs();
+            await deleteMedia(`rose_img_${idx}`);
+            await deleteMedia(`bg_img_${idx}`);
+            await deleteMedia(`audio_${idx}`);
+            await loadAdminFieldsForQ(idx);
+            $('saveToast').textContent = 'تم إرجاع الإعدادات الافتراضية لهذا السؤال.';
+            if (activeGame && idx === qIdx) {
+                await applyQuestionMedia(idx);
+            }
+        });
+
+        $('adminCloseBtn').addEventListener('click', () => {
+            $('adminModal').classList.remove('active');
+        });
+
+        /* برق عشوائي خفيف */
+        setInterval(() => {
+            if (activeGame && Math.random() < (anger > 45 ? 0.36 : 0.14)) {
+                $('lightning').classList.toggle('crimson', anger > 55 && Math.random() < 0.65);
+                $('lightning').classList.add('flash');
+                setTimeout(() => $('lightning').classList.remove('flash'), 90);
+            }
+        }, 4200);
+
+        /* تهيئة التشغيل عند تحميل الصفحة */
+        openMediaDB().then(() => {
+            if (gameState.playerName) {
+                $('playerNameInput').value = gameState.playerName;
+            }
+            checkLockStatus();
+        });
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+    </script>
 </body>
 </html>
